@@ -1388,10 +1388,13 @@ async function scFn(body){const r=await fetch(SC_FN,{method:"POST",headers:{"api
 function scGateOpen(){document.getElementById("scGate").classList.add("hide");if(!scGateStarted){scGateStarted=true;init()}}
 function scGateLock(){scLS(SC_GATE_KEY,"");scLS(SC_TOK_KEY,"");if(scGateStarted){location.reload();return}document.getElementById("scGate").classList.remove("hide");scGateStep(scLS(SC_REQ_KEY)?2:1)}
 function scGateStep(n){document.getElementById("scStep1").style.display=n===1?"":"none";document.getElementById("scStep2").style.display=n===2?"":"none";document.getElementById("scGateErr").textContent="";const f=document.getElementById(n===1?"scGateName":"scGateCode");if(f)setTimeout(()=>f.focus(),50)}
+// موديل الموبايل (Chrome بيخبيه من الـ user-agent، فبنطلبه من client hints مرة واحدة)
+let scModelV=null;
+async function scModel(){if(scModelV!==null)return scModelV;scModelV="";try{const u=navigator.userAgentData;if(u&&u.getHighEntropyValues){const h=await u.getHighEntropyValues(["model","platformVersion"]);scModelV=String(h.model||"").trim();if(!scModelV&&u.platform)scModelV=u.platform}}catch(e){}if(!scModelV){const ua=navigator.userAgent;const m=ua.match(/\(([^)]*)\)/);if(/iphone/i.test(ua))scModelV="iPhone";else if(/ipad/i.test(ua))scModelV="iPad";else if(/windows/i.test(ua))scModelV="Windows PC";else if(/macintosh/i.test(ua))scModelV="Mac"}return scModelV}
 async function scGateCheck(){
   const tok=scLS(SC_TOK_KEY);
   try{
-    if(tok){const r=await scFn({action:"check",token:tok});if(r&&r.ok===false&&!r.reason)scGateLock();return}
+    if(tok){const r=await scFn({action:"check",token:tok,model:await scModel()});if(r&&r.ok===false&&!r.reason)scGateLock();return}
     const mine=scLS(SC_GATE_KEY); if(!mine)return;
     const r=await fetch(SB_URL+"/rest/v1/settings?select=value&key=eq.pharmacy_session_ver",{headers:SB_HEADERS,cache:"no-store"});
     if(!r.ok)return;
@@ -1437,13 +1440,14 @@ async function scDevOpen(){
   list.textContent="...";
   const r=await scFn({action:"list",token:tok});
   if(!r||!r.ok){list.textContent="حاول مرة أخرى";return}
-  list.innerHTML=(r.devices||[]).map(d=>'<div class="dev"><div><b>'+esc(d.name)+(d.id===r.me?' (هذا الجهاز)':'')+'</b><small>'+esc(d.phone)+' · '+scDevName(d.ua)+' · '+scAgo(d.last_seen)+'</small></div>'+(d.id===r.me?'':'<button onclick="scRevoke(\''+d.id+'\')">إزالة</button>')+'</div>').join("")||"—";
+  const devs=r.devices||[],isOpen=d=>d.last_seen&&(Date.now()-new Date(d.last_seen).getTime())<180000,nOpen=devs.filter(isOpen).length;
+  list.innerHTML='<p style="font-size:13px;margin:0 0 8px;color:#9aa8bd">مفتوح دلوقتي: <b style="color:#22c55e">'+arNum(nOpen)+'</b> من '+arNum(devs.length)+' أجهزة</p>'+(devs.map(d=>'<div class="dev"><div><b>'+(isOpen(d)?'<span title="مفتوح الآن" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-inline-end:6px;vertical-align:middle"></span>':'')+esc(d.name)+(d.id===r.me?' (هذا الجهاز)':'')+'</b><small>'+esc(d.phone)+' · '+esc(d.model||scDevName(d.ua))+' · '+(isOpen(d)?'مفتوح الآن':scAgo(d.last_seen))+'</small></div>'+(d.id===r.me?'':'<button onclick="scRevoke(\''+d.id+'\')">إزالة</button>')+'</div>').join("")||"—");
 }
 async function scRevoke(id){if(!confirm("إزالة الجهاز؟"))return;await scFn({action:"revoke",token:scLS(SC_TOK_KEY),id});scDevOpen()}
 async function scKickAll(){if(!confirm("تسجيل خروج كل الأجهزة الأخرى؟"))return;const tok=scLS(SC_TOK_KEY);if(!tok){alert("سجّل الدخول بالكود أولاً");return}const r=await scFn({action:"kick_all",token:tok});toast(r&&r.ok?"تم":"حاول مرة أخرى");scDevOpen()}
 async function scLogout(){if(!confirm("تسجيل خروج؟"))return;const tok=scLS(SC_TOK_KEY);if(tok){try{await scFn({action:"logout",token:tok})}catch(_){}}scLS(SC_TOK_KEY,"");scLS(SC_GATE_KEY,"");location.reload()}
 if(scLS(SC_TOK_KEY)||scLS(SC_GATE_KEY)){scGateOpen();scGateCheck()}else{scGateLock()}
-setInterval(scGateCheck,120000);
+setInterval(()=>{if(!document.hidden)scGateCheck()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)scGateCheck()});
 if("serviceWorker" in navigator){
   window.addEventListener("load", ()=>{
