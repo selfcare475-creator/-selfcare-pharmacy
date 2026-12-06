@@ -994,6 +994,7 @@ function card(o){
         <div class="info-row"><div class="label">الدفع</div><div class="value">${esc(paymentAr(o.payment))}</div></div>
         <div class="info-row"><div class="label">الدليفري</div><div class="value">${deliveryFeeHtml(o)}</div></div>
         <div class="info-row"><div class="label">الإجمالي</div><div class="value">${amountHtml(o)}</div></div>
+        ${discountRowHtml(o)}
         <div class="info-row"><div class="label">رقم الغرفة</div><div class="value">${esc(room?arNum(room):"غير محدد")}</div></div>
       </div>
       <div class="items">
@@ -1330,6 +1331,15 @@ function ar12(t){
   const suf=h<12?"ص":"م";
   let h12=h%12; if(h12===0)h12=12;
   return arNum(h12+":"+min+" "+suf);
+}
+function discountRowHtml(o){
+  /* 2026-12-06: promo/premium-card discount note so the system invoice matches the site total */
+  const d=numberFrom(o&&o.promo_discount);
+  if(!d)return"";
+  const pct=numberFrom(o.promo_pct);
+  const code=clean(o.promo_code||"");
+  const what=(/^PRM-/i.test(code)?"كارت بريميم":"كود خصم")+(pct?" "+pct+"%":"")+(code?" ("+code+")":"");
+  return '<div class="info-row"><div class="label">خصم</div><div class="value"><span style="color:#f87171;font-weight:700">'+esc(arNum("−"+formatMoney(d)+" جنيه"))+'</span><div style="font-size:12px;opacity:.85;margin-top:3px">'+esc(arNum(what))+' — اكتبه في خانة "خصم ق" في السيستم</div></div></div>';
 }
 function amountHtml(o){
   const egpValue=numberFrom(o.total_egp||o.egp_total||o.total);
