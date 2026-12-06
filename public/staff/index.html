@@ -80,6 +80,29 @@ input,textarea{font-family:inherit;font-size:16px}
 .send{width:46px;height:46px;border-radius:50%;background:var(--acc);display:grid;place-items:center;flex:0 0 auto}
 .send:disabled{opacity:.5}
 .toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:50;max-width:90%}
+
+/* form sheet */
+#fs{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.fsb{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;max-height:92%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.fsh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.fsh b{font-size:18px}.fsh button{font-size:22px;color:var(--mut);padding:0 6px}
+.fsc{overflow-y:auto;padding:12px 16px}
+.fl{font-size:13.5px;color:var(--mut);margin:10px 0 5px;font-weight:700}
+.fi{width:100%;padding:12px;border:1px solid #d1d7db;border-radius:10px;outline:none;font-size:16px;text-align:right}
+.fi:focus{border-color:var(--acc)}.fi.num{direction:ltr;text-align:left;font-weight:700}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:80px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:15px}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.grid2 .fl{margin-top:4px}
+.ph{display:flex;align-items:center;gap:10px;margin-top:4px}
+.ph button{padding:10px 14px;border-radius:10px;border:1px dashed #9aa5ab;background:#f7f8fa;font-size:14.5px}
+.ph img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.fsf{padding:12px 16px;border-top:1px solid var(--line)}
+.fsf .btn{border-radius:12px}
+.sum{background:#f0faf5;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;line-height:1.7}
+.ctab{font-size:14px;margin-top:2px}.ctab div{display:flex;justify-content:space-between;gap:16px}.ctab span:last-child{font-weight:700;direction:ltr}
+.shst{font-size:12px;margin-top:3px}.shst.ok{color:#0a7a46}.shst.err{color:#c62828}
 #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 #viewer img{max-width:100%;max-height:100%}
 #viewer button{position:absolute;top:14px;right:14px;color:#fff;font-size:28px}
@@ -121,8 +144,7 @@ input,textarea{font-family:inherit;font-size:16px}
     <div class="irow">
       <div class="box">
         <textarea id="txt" rows="1" placeholder="اكتب رسالة"></textarea>
-        <input id="amt" class="amtin hide" type="text" inputmode="decimal" placeholder="المبلغ">
-        <button class="cam" id="bCam" aria-label="صورة"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
+                <button class="cam" id="bCam" aria-label="صورة"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
       </div>
       <button class="send" id="bSend" aria-label="إرسال"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" style="transform:scaleX(-1)"><path d="M1.1 21.8 23 12 1.1 2.2 1 9.8l15.7 2.2L1 14.2z"/></svg></button>
     </div>
@@ -130,14 +152,18 @@ input,textarea{font-family:inherit;font-size:16px}
   </div>
 </section>
 
+<div id="fs" class="hide"><div class="fsb"><div class="fsh"><b id="fsT"></b><button id="fsX">✕</button></div><div class="fsc" id="fsC"></div><div class="fsf"><button class="btn" id="fsS">إرسال</button></div></div></div>
+<input id="ffile" type="file" accept="image/*" class="hide">
 <div id="viewer" class="hide"><button id="vClose">✕</button><img id="vImg" alt=""></div>
 
 <script>
 const API='https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-chat';
 const PH={awny:'صيدلية د. عوني',thomas:'صيدلية د. توماس'};
-const KINDS=[['note','ملاحظة'],['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل'],['treasury','خزائن'],['delivery','دليفري']];
-const KL=Object.fromEntries(KINDS);
-const NEED_AMT=['invoice_cash','invoice_credit','expense'];
+const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['treasury','صورة الخزائن'],['delivery','ورقة الدليفري']];
+const KL0={note:'ملاحظة'};
+const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت'});
+const CF=[['cash','كاش'],['visa','فيزا (قبل العمولة)'],['vodafone','فودافون كاش'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £'],['tawreed_cash','توريد كاش'],['tawreed_visa','توريد فيزا']];
+const CFL=Object.fromEntries(CF);
 const $=id=>document.getElementById(id);
 let S={token:null,name:'',pharmacy:''};
 try{S=JSON.parse(localStorage.getItem('sc_staff')||'null')||S}catch(e){}
@@ -205,14 +231,82 @@ $('bOut').onclick=()=>{if(confirm('تسجيل خروج؟'))logout()};
 
 function renderKinds(){
   $('kinds').innerHTML='';
-  KINDS.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===kind?'on':'';b.onclick=()=>{kind=k;renderKinds();upd()};$('kinds').appendChild(b)});
+  KINDS.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===kind?'on':'';b.onclick=()=>pickKind(k);$('kinds').appendChild(b)});
+}
+function pickKind(k){
+  if(k==='treasury'||k==='delivery'){kind=k;renderKinds();upd();$('file').click();return}
+  openForm(k);
 }
 function upd(){
-  const need=NEED_AMT.includes(kind);
-  $('amt').classList.toggle('hide',!need);
-  $('txt').placeholder=kind==='note'?'اكتب رسالة':(need?'ملاحظة (اختياري)':'تعليق (اختياري)');
+  $('txt').placeholder=kind==='note'?'اكتب رسالة':('تعليق على '+KL[kind]+' (اختياري)');
 }
 $('txt').oninput=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
+
+/* ---------- forms ---------- */
+function curShift(){const h=+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'})%24;return (h>=5&&h<17)?'صباحي':'مسائي'}
+let F={};
+function seg(id,opts,val){return `<div class="seg" id="${id}">`+opts.map(o=>`<button type="button" data-v="${o}" class="${o===val?'on':''}">${o}</button>`).join('')+'</div>'}
+function bindSeg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)}}
+function openForm(k){
+  F={kind:k,shift:curShift(),pocket:'كاش',img:null};
+  const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت'}[k];
+  $('fsT').textContent=T;
+  let h=`<div class="fl">الشيفت</div>`+seg('fShift',['صباحي','مسائي'],F.shift);
+  if(k==='invoice_cash'||k==='invoice_credit'){
+    h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" placeholder="مثلاً: ابن سينا، فارما أوفرسيز">
+        <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
+        <div class="fl">صورة الفاتورة</div><div class="ph"><button type="button" id="fPh">📷 صوّر الفاتورة</button><img id="fPi" class="hide"></div>
+        <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
+        (k==='invoice_cash'?'<div class="sum">هتتسجل في الشيت مصروف من الكاش.</div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
+  }else if(k==='expense'){
+    h+=`<div class="fl">اتدفع من</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+
+       `<div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
+        <div class="fl">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب...">
+        <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fPh">📷 صوّر</button><img id="fPi" class="hide"></div>
+        <div class="sum">هيتسجل في جدول المصروفات في الشيت على طول.</div>`;
+  }else{
+    h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي)</div><div class="grid2">`+
+       CF.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+
+       `</div><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
+  }
+  $('fsC').innerHTML=h;
+  bindSeg('fShift',v=>F.shift=v);
+  if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
+  if($('fPh'))$('fPh').onclick=()=>$('ffile').click();
+  if(k==='closing'){const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
+    const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';};
+    $('fsC').querySelectorAll('[data-f]').forEach(i=>i.oninput=up);up();}
+  $('fsS').textContent=k==='closing'?'إرسال التقفيل':'إرسال';
+  $('fs').classList.remove('hide');
+}
+$('fsX').onclick=()=>$('fs').classList.add('hide');
+$('fs').onclick=e=>{if(e.target===$('fs'))$('fs').classList.add('hide')};
+$('ffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{F.img=await compress(f);$('fPi').src=F.img.url;$('fPi').classList.remove('hide');$('fPh').textContent='📷 غيّر الصورة'}catch(x){toast('الصورة مش راضية تتفتح')}};
+$('fsS').onclick=()=>{
+  const k=F.kind,note=($('fNote')?.value||'').trim();
+  if(k==='closing'){
+    const fields={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!=='')fields[i.dataset.f]=Number(n)});
+    if(!Object.keys(fields).length){toast('اكتب أرقام التقفيل');return}
+    if(note)fields.note=note;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+Object.entries(fields).filter(([f])=>f!=='note').map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`).join('\n')))return;
+    $('fs').classList.add('hide');
+    queue({kind:'closing',closing:{shift:F.shift,fields},meta:{shift:F.shift,fields}});
+    return;
+  }
+  const amt=toEn($('fAmt').value);const amount=amt?Number(amt):NaN;
+  if(!(amount>0)){toast('اكتب المبلغ');$('fAmt').focus();return}
+  const sup=($('fSup')?.value||'').trim();
+  if((k==='invoice_cash'||k==='invoice_credit')&&!sup){toast('اكتب اسم المورد');$('fSup').focus();return}
+  if((k==='invoice_cash'||k==='invoice_credit')&&!F.img){toast('صوّر الفاتورة');return}
+  if(k==='expense'&&!note){toast('اكتب المصروف ده على إيه');$('fNote').focus();return}
+  const meta={shift:F.shift};if(sup)meta.supplier=sup;if(k==='expense')meta.pocket=F.pocket;
+  $('fs').classList.add('hide');
+  queue({kind:k,img:F.img,body:note||null,amount,meta});
+};
+function queue(jb){
+  const tmp={id:'t'+Date.now()+Math.random(),sender:'staff',kind:jb.kind,body:jb.body||null,amount:jb.amount??null,meta:jb.meta||null,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
+  msgs.push(tmp);render(true);push(tmp);
+}
 
 async function load(first){
   try{
@@ -230,7 +324,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 
 function render(scroll){
   const L=$('list');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<120;
-  if(!msgs.length){L.innerHTML='<div class="empty">ابعت هنا فواتيرك ومصاريفك وتقفيل الشيفت.<br>اختار النوع من تحت، صوّر، واكتب المبلغ.</div>';return}
+  if(!msgs.length){L.innerHTML='<div class="empty">ابعت هنا فواتيرك ومصاريفك وتقفيل الشيفت.<br>اختار من الزراير اللي تحت، وكل حاجة هتتسجل في الشيت لوحدها.</div>';return}
   let h='',lastDay='';
   msgs.forEach(m=>{
     const dk=dayKey(m.created_at);if(dk!==lastDay){h+=`<div class="day"><span>${dayLabel(dk)}</span></div>`;lastDay=dk}
@@ -241,7 +335,11 @@ function render(scroll){
       (m.kind&&m.kind!=='note'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
       (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
+      (m.meta&&m.meta.supplier?`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`:'')+
+      (m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: ${esc(m.meta.pocket)}</div>`:'')+
+      (m.kind==='closing'&&m.meta&&m.meta.fields?`<div class="ctab">${m.meta.shift?`<div><span>الشيفت</span><span>${esc(m.meta.shift)}</span></div>`:''}${Object.entries(m.meta.fields).filter(([f])=>f!=='note').map(([f,n])=>`<div><span>${CFL[f]||f}</span><span>${fmtA(n)}</span></div>`).join('')}${m.meta.fields.note?`<div class="txt">${esc(m.meta.fields.note)}</div>`:''}</div>`:'')+
       (m.body?`<div class="txt">${esc(m.body)}</div>`:'')+
+      (me&&m.sheet_status?(m.sheet_status.startsWith('ok')?'<div class="shst ok">📄 اتسجل في الشيت</div>':m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
       `<div class="meta">${fmtT(m.created_at)}${st}</div></div></div>`;
   });
   L.innerHTML=h;
@@ -256,7 +354,6 @@ $('bCam').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   for(const f of e.target.files){try{files.push(await compress(f))}catch(x){toast('الصورة مش راضية تتفتح')}}
   e.target.value='';renderPrev();
-  if(kind==='note'){kind='invoice_cash';renderKinds();upd();toast('اختار نوع الصورة من فوق')}
 };
 function renderPrev(){
   $('prev').innerHTML='';
@@ -277,19 +374,14 @@ function compress(file){
 /* send */
 $('bSend').onclick=send;
 async function send(){
-  const body=$('txt').value.trim();const need=NEED_AMT.includes(kind);
-  const amtS=toEn($('amt').value);const amount=amtS?Number(amtS):null;
-  if(!body&&!files.length&&amount==null){return}
-  if(need&&(amount==null||isNaN(amount))){toast('اكتب المبلغ');$('amt').focus();return}
-  if(['closing','treasury','delivery'].includes(kind)&&!files.length){toast('صوّر الورقة الأول');return}
+  const body=$('txt').value.trim();
+  if(!body&&!files.length)return;
+  if(['treasury','delivery'].includes(kind)&&!files.length){toast('صوّر الورقة الأول');return}
   const k=kind,list=files.slice();
-  $('txt').value='';$('amt').value='';files=[];renderPrev();$('txt').oninput();
+  $('txt').value='';files=[];renderPrev();$('txt').oninput();
   if(k!=='note'){kind='note';renderKinds();upd()}
-  const jobs=list.length?list.map((f,i)=>({img:f,body:i===list.length-1?body:null,amount:i===0?amount:null})):[{img:null,body,amount}];
-  for(const jb of jobs){
-    const tmp={id:'t'+Date.now()+Math.random(),sender:'staff',kind:k,body:jb.body,amount:jb.amount,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
-    msgs.push(tmp);render(true);await push(tmp);
-  }
+  const jobs=list.length?list.map((f,i)=>({kind:k,img:f,body:i===list.length-1?body:null})):[{kind:k,img:null,body}];
+  for(const jb of jobs)queue(jb);
 }
 async function push(tmp){
     const jb=tmp._job,k=tmp.kind;
@@ -301,8 +393,10 @@ async function push(tmp){
         if(!r.ok)throw new Error('رفع الصورة فشل');
         image_path=u.path;
       }
-      const j=await api('send',{kind:k,body:jb.body,amount:jb.amount,image_path});
-      tmp.id=j.id;tmp._pending=false;tmp._fail=false;delete tmp._job;if(j.id>lastId)lastId=j.id;
+      let j;
+      if(jb.closing)j=await api('closing',{shift:jb.closing.shift,fields:jb.closing.fields});
+      else j=await api('send',{kind:k,body:jb.body||null,amount:jb.amount??null,image_path,meta:jb.meta||null});
+      tmp.id=j.id;tmp._pending=false;tmp._fail=false;tmp.sheet_status=j.sheet_status||null;delete tmp._job;if(j.id>lastId)lastId=j.id;
     }catch(e){tmp._pending=false;tmp._fail=true;toast(e.message+' — دوس على الرسالة عشان تبعتها تاني')}
     render(true);
 }
