@@ -103,6 +103,19 @@ input,textarea{font-family:inherit;font-size:16px}
 .sum{background:#f0faf5;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;line-height:1.7}
 .ctab{font-size:14px;margin-top:2px}.ctab div{display:flex;justify-content:space-between;gap:16px}.ctab span:last-child{font-weight:700;direction:ltr}
 .shst{font-size:12px;margin-top:3px}.shst.ok{color:#0a7a46}.shst.err{color:#c62828}
+
+.quote{border-right:4px solid #06cf9c;background:rgba(0,0,0,.05);border-radius:6px;padding:4px 8px;margin-bottom:5px;font-size:13px;cursor:pointer;max-height:62px;overflow:hidden}
+.them .quote{border-right-color:#1f7aec}
+.quote b{display:block;font-size:12.5px;color:#06866a}.them .quote b{color:#1f7aec}
+.quote span{color:#3b4a54}
+#rbar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;margin:0 2px 6px;padding:6px 10px;border-right:4px solid #06cf9c}
+#rbar .q{flex:1;min-width:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rbar .q b{display:block;color:#06866a;font-size:12.5px}
+#rbar button{font-size:18px;color:var(--mut);padding:2px 6px}
+.b{transition:transform .15s}
+.b.hl{animation:hl 1.2s}
+@keyframes hl{0%,60%{box-shadow:0 0 0 3px #ffd54f}100%{box-shadow:0 1px .5px rgba(0,0,0,.13)}}
+.rhint{position:absolute;top:50%;transform:translateY(-50%);left:-30px;font-size:18px;opacity:0;color:#667781}
 #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 #viewer img{max-width:100%;max-height:100%}
 #viewer button{position:absolute;top:14px;right:14px;color:#fff;font-size:28px}
@@ -140,6 +153,7 @@ input,textarea{font-family:inherit;font-size:16px}
   <div id="list"></div>
   <div class="comp">
     <div class="kinds" id="kinds"></div>
+    <div id="rbar" class="hide"><div class="q" id="rq"></div><button id="rX">✕</button></div>
     <div class="prev" id="prev"></div>
     <div class="irow">
       <div class="box">
@@ -162,12 +176,12 @@ const PH={awny:'صيدلية د. عوني',thomas:'صيدلية د. توماس'}
 const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['treasury','صورة الخزائن'],['delivery','ورقة الدليفري']];
 const KL0={note:'ملاحظة'};
 const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت'});
-const CF=[['cash','كاش'],['visa','فيزا (قبل العمولة)'],['vodafone','فودافون كاش'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £'],['tawreed_cash','توريد كاش'],['tawreed_visa','توريد فيزا']];
+const CF=[['cash','كاش'],['visa','فيزا + انستاباي (قبل العمولة)'],['vodafone','فودافون كاش'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £'],['tawreed_cash','توريد كاش'],['tawreed_visa','توريد فيزا']];
 const CFL=Object.fromEntries(CF);
 const $=id=>document.getElementById(id);
 let S={token:null,name:'',pharmacy:''};
 try{S=JSON.parse(localStorage.getItem('sc_staff')||'null')||S}catch(e){}
-let kind='note',files=[],msgs=[],lastId=0,pollT=null,phoneVal='',hasPw=false;
+let replyTo=null,kind='note',files=[],msgs=[],lastId=0,pollT=null,phoneVal='',hasPw=false;
 
 async function api(action,data={}){
   const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,token:S.token,...data})});
@@ -304,7 +318,7 @@ $('fsS').onclick=()=>{
   queue({kind:k,img:F.img,body:note||null,amount,meta});
 };
 function queue(jb){
-  const tmp={id:'t'+Date.now()+Math.random(),sender:'staff',kind:jb.kind,body:jb.body||null,amount:jb.amount??null,meta:jb.meta||null,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
+  const tmp={id:'t'+Date.now()+Math.random(),reply_to:jb.reply_to||null,sender:'staff',kind:jb.kind,body:jb.body||null,amount:jb.amount??null,meta:jb.meta||null,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
   msgs.push(tmp);render(true);push(tmp);
 }
 
@@ -322,6 +336,25 @@ function dayLabel(k){const t=dayKey(new Date()),y=dayKey(new Date(Date.now()-864
 const fmtA=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
+function snip(m){
+  if(!m)return{who:'',t:'رسالة'};
+  const who=m.sender==='staff'?'إنت':'المراجعة';
+  const parts=[];
+  if(m.image_url||m._local)parts.push('📷 صورة');
+  if(m.kind&&m.kind!=='note')parts.push(KL[m.kind]||m.kind);
+  if(m.amount!=null)parts.push(fmtA(m.amount)+' ج');
+  if(m.kind==='closing'&&m.meta&&m.meta.shift)parts.push(m.meta.shift);
+  if(m.body)parts.push(m.body.slice(0,70));
+  return{who,t:parts.join(' · ')||'رسالة'};
+}
+function setReply(m){
+  if(!m||typeof m.id!=='number')return;
+  replyTo=m;const q=snip(m);
+  $('rq').innerHTML=`<b>${esc(q.who)}</b>${esc(q.t)}`;$('rbar').classList.remove('hide');$('txt').focus();
+  if(navigator.vibrate)navigator.vibrate(15);
+}
+function clearReply(){replyTo=null;$('rbar').classList.add('hide')}
+$('rX').onclick=clearReply;
 function render(scroll){
   const L=$('list');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<120;
   if(!msgs.length){L.innerHTML='<div class="empty">ابعت هنا فواتيرك ومصاريفك وتقفيل الشيفت.<br>اختار من الزراير اللي تحت، وكل حاجة هتتسجل في الشيت لوحدها.</div>';return}
@@ -330,8 +363,10 @@ function render(scroll){
     const dk=dayKey(m.created_at);if(dk!==lastDay){h+=`<div class="day"><span>${dayLabel(dk)}</span></div>`;lastDay=dk}
     const me=m.sender==='staff';
     let st='';if(me){st=m._fail?' <span class="fail">⚠ مااتبعتش</span>':(m._pending?' 🕓':' <span class="tick">✓✓</span>')}
-    h+=`<div class="row ${me?'me':'them'}"><div class="b"${m._fail?` data-fail="${m.id}"`:''}>`+
+    const rt=m.reply_to?msgs.find(x=>x.id===m.reply_to):null;const rq=m.reply_to?snip(rt):null;
+    h+=`<div class="row ${me?'me':'them'}"><div class="b" data-id="${m.id}"${m._fail?` data-fail="${m.id}"`:''}><span class="rhint">↩</span>`+
       (me?'':'<div class="who">المراجعة</div>')+
+      (rq?`<div class="quote" data-goto="${m.reply_to}"><b>${esc(rq.who)}</b><span>${esc(rq.t)}</span></div>`:'')+
       (m.kind&&m.kind!=='note'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
       (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
@@ -345,8 +380,23 @@ function render(scroll){
   L.innerHTML=h;
   if(scroll||atBottom)L.scrollTop=L.scrollHeight;
 }
-$('list').onclick=e=>{const fb=e.target.closest('.b[data-fail]');if(fb){const m=msgs.find(x=>String(x.id)===fb.dataset.fail);if(m&&m._fail){m._fail=false;m._pending=true;render();push(m)}return}
+$('list').onclick=e=>{const g=e.target.closest('.quote[data-goto]');if(g){const t=document.querySelector(`.b[data-id="${g.dataset.goto}"]`);if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hl');void t.offsetWidth;t.classList.add('hl')}return}
+  const fb=e.target.closest('.b[data-fail]');if(fb){const m=msgs.find(x=>String(x.id)===fb.dataset.fail);if(m&&m._fail){m._fail=false;m._pending=true;render();push(m)}return}
   const i=e.target.closest('img[data-full]');if(i){$('vImg').src=i.dataset.full;$('viewer').classList.remove('hide')}};
+(function(){
+  let sx=0,sy=0,el=null,dx=0,lp=null,moved=false;
+  const L=$('list');
+  L.addEventListener('touchstart',e=>{const b=e.target.closest('.b[data-id]');if(!b)return;el=b;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;moved=false;
+    lp=setTimeout(()=>{if(!moved){const m=msgs.find(x=>String(x.id)===el.dataset.id);setReply(m)}},500)},{passive:true});
+  L.addEventListener('touchmove',e=>{if(!el)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+    if(Math.abs(x)>8||Math.abs(y)>8){moved=true;clearTimeout(lp)}
+    if(Math.abs(y)>Math.abs(x))return;dx=Math.max(-80,Math.min(80,x));el.style.transform=`translateX(${dx}px)`;
+    const h=el.querySelector('.rhint');if(h)h.style.opacity=Math.min(1,Math.abs(dx)/60)},{passive:true});
+  const end=()=>{clearTimeout(lp);if(!el)return;if(Math.abs(dx)>55){const m=msgs.find(x=>String(x.id)===el.dataset.id);setReply(m)}
+    el.style.transform='';const h=el.querySelector('.rhint');if(h)h.style.opacity=0;el=null;dx=0};
+  L.addEventListener('touchend',end);L.addEventListener('touchcancel',end);
+  L.addEventListener('dblclick',e=>{const b=e.target.closest('.b[data-id]');if(b)setReply(msgs.find(x=>String(x.id)===b.dataset.id))});
+})();
 $('vClose').onclick=()=>$('viewer').classList.add('hide');
 
 /* photos */
@@ -380,7 +430,8 @@ async function send(){
   const k=kind,list=files.slice();
   $('txt').value='';files=[];renderPrev();$('txt').oninput();
   if(k!=='note'){kind='note';renderKinds();upd()}
-  const jobs=list.length?list.map((f,i)=>({kind:k,img:f,body:i===list.length-1?body:null})):[{kind:k,img:null,body}];
+  const rid=replyTo?replyTo.id:null;clearReply();
+  const jobs=list.length?list.map((f,i)=>({kind:k,img:f,body:i===list.length-1?body:null,reply_to:i===0?rid:null})):[{kind:k,img:null,body,reply_to:rid}];
   for(const jb of jobs)queue(jb);
 }
 async function push(tmp){
@@ -395,7 +446,7 @@ async function push(tmp){
       }
       let j;
       if(jb.closing)j=await api('closing',{shift:jb.closing.shift,fields:jb.closing.fields});
-      else j=await api('send',{kind:k,body:jb.body||null,amount:jb.amount??null,image_path,meta:jb.meta||null});
+      else j=await api('send',{kind:k,body:jb.body||null,amount:jb.amount??null,image_path,meta:jb.meta||null,reply_to:jb.reply_to||null});
       tmp.id=j.id;tmp._pending=false;tmp._fail=false;tmp.sheet_status=j.sheet_status||null;delete tmp._job;if(j.id>lastId)lastId=j.id;
     }catch(e){tmp._pending=false;tmp._fail=true;toast(e.message+' — دوس على الرسالة عشان تبعتها تاني')}
     render(true);
