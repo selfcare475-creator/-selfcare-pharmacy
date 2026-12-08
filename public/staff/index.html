@@ -116,6 +116,17 @@ input,textarea{font-family:inherit;font-size:16px}
 .b.hl{animation:hl 1.2s}
 @keyframes hl{0%,60%{box-shadow:0 0 0 3px #ffd54f}100%{box-shadow:0 1px .5px rgba(0,0,0,.13)}}
 .rhint{position:absolute;top:50%;transform:translateY(-50%);left:-30px;font-size:18px;opacity:0;color:#667781}
+
+.recbar{flex:1;display:flex;align-items:center;gap:10px;background:#fff;border-radius:24px;min-height:46px;padding:0 14px;font-size:15px}
+.recbar button{font-size:20px}
+.rdot{width:11px;height:11px;border-radius:50%;background:#e53935;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.rlbl{color:var(--mut);font-size:13.5px}
+#icMic{display:none}.send.mic #icMic{display:block}.send.mic #icSend{display:none}
+.b audio{width:240px;max-width:100%;height:40px;display:block;margin:2px 0}
+.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.phs div{position:relative}.phs img{width:60px;height:60px;object-fit:cover;border-radius:8px}
+.phs button{position:absolute;top:-5px;left:-5px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font-size:12px;line-height:20px;padding:0}
 #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 #viewer img{max-width:100%;max-height:100%}
 #viewer button{position:absolute;top:14px;right:14px;color:#fff;font-size:28px}
@@ -155,19 +166,23 @@ input,textarea{font-family:inherit;font-size:16px}
     <div class="kinds" id="kinds"></div>
     <div id="rbar" class="hide"><div class="q" id="rq"></div><button id="rX">✕</button></div>
     <div class="prev" id="prev"></div>
-    <div class="irow">
-      <div class="box">
+    <div class="irow" id="irow">
+      <div class="box" id="box">
         <textarea id="txt" rows="1" placeholder="اكتب رسالة"></textarea>
-                <button class="cam" id="bCam" aria-label="صورة"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
+        <button class="cam" id="bGal" aria-label="صور من الجهاز"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg></button>
+        <button class="cam" id="bCam" aria-label="الكاميرا"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.17 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.17L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
       </div>
-      <button class="send" id="bSend" aria-label="إرسال"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" style="transform:scaleX(-1)"><path d="M1.1 21.8 23 12 1.1 2.2 1 9.8l15.7 2.2L1 14.2z"/></svg></button>
+      <div class="recbar hide" id="recbar"><button id="recX" aria-label="إلغاء">🗑</button><span class="rdot"></span><span id="recT">0:00</span><span class="rlbl">بيسجّل...</span></div>
+      <button class="send" id="bSend" aria-label="إرسال"><svg id="icSend" width="22" height="22" viewBox="0 0 24 24" fill="#fff" style="transform:scaleX(-1)"><path d="M1.1 21.8 23 12 1.1 2.2 1 9.8l15.7 2.2L1 14.2z"/></svg><svg id="icMic" width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
     </div>
     <input id="file" type="file" accept="image/*" multiple class="hide">
+    <input id="camf" type="file" accept="image/*" capture="environment" class="hide">
   </div>
 </section>
 
 <div id="fs" class="hide"><div class="fsb"><div class="fsh"><b id="fsT"></b><button id="fsX">✕</button></div><div class="fsc" id="fsC"></div><div class="fsf"><button class="btn" id="fsS">إرسال</button></div></div></div>
-<input id="ffile" type="file" accept="image/*" class="hide">
+<input id="ffile" type="file" accept="image/*" multiple class="hide">
+<input id="fcam" type="file" accept="image/*" capture="environment" class="hide">
 <div id="viewer" class="hide"><button id="vClose">✕</button><img id="vImg" alt=""></div>
 
 <script>
@@ -262,21 +277,21 @@ let F={};
 function seg(id,opts,val){return `<div class="seg" id="${id}">`+opts.map(o=>`<button type="button" data-v="${o}" class="${o===val?'on':''}">${o}</button>`).join('')+'</div>'}
 function bindSeg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)}}
 function openForm(k){
-  F={kind:k,shift:curShift(),pocket:'كاش',img:null};
+  F={kind:k,shift:curShift(),pocket:'كاش',imgs:[]};
   const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت'}[k];
   $('fsT').textContent=T;
   let h=`<div class="fl">الشيفت</div>`+seg('fShift',['صباحي','مسائي'],F.shift);
   if(k==='invoice_cash'||k==='invoice_credit'){
     h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" placeholder="مثلاً: ابن سينا، فارما أوفرسيز">
         <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
-        <div class="fl">صورة الفاتورة</div><div class="ph"><button type="button" id="fPh">📷 صوّر الفاتورة</button><img id="fPi" class="hide"></div>
+        <div class="fl">صورة الفاتورة (ممكن أكتر من صورة)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
         (k==='invoice_cash'?'<div class="sum">هتتسجل في الشيت مصروف من الكاش.</div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
     h+=`<div class="fl">اتدفع من</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+
        `<div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
         <div class="fl">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب...">
-        <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fPh">📷 صوّر</button><img id="fPi" class="hide"></div>
+        <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="sum">هيتسجل في جدول المصروفات في الشيت على طول.</div>`;
   }else{
     h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي)</div><div class="grid2">`+
@@ -286,7 +301,7 @@ function openForm(k){
   $('fsC').innerHTML=h;
   bindSeg('fShift',v=>F.shift=v);
   if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
-  if($('fPh'))$('fPh').onclick=()=>$('ffile').click();
+  if($('fCam')){$('fCam').onclick=()=>$('fcam').click();$('fGal').onclick=()=>$('ffile').click();}
   if(k==='closing'){const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
     const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';};
     $('fsC').querySelectorAll('[data-f]').forEach(i=>i.oninput=up);up();}
@@ -295,7 +310,10 @@ function openForm(k){
 }
 $('fsX').onclick=()=>$('fs').classList.add('hide');
 $('fs').onclick=e=>{if(e.target===$('fs'))$('fs').classList.add('hide')};
-$('ffile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{F.img=await compress(f);$('fPi').src=F.img.url;$('fPi').classList.remove('hide');$('fPh').textContent='📷 غيّر الصورة'}catch(x){toast('الصورة مش راضية تتفتح')}};
+async function addFormImgs(fl){for(const f of fl){try{F.imgs.push(await compress(f))}catch(x){toast('الصورة مش راضية تتفتح')}}renderFormImgs()}
+function renderFormImgs(){const w=$('fPhs');if(!w)return;w.innerHTML='';F.imgs.forEach((im,i)=>{const d=document.createElement('div');d.innerHTML=`<img src="${im.url}"><button type="button">✕</button>`;d.querySelector('button').onclick=()=>{F.imgs.splice(i,1);renderFormImgs()};w.appendChild(d)})}
+$('ffile').onchange=async e=>{const fl=[...e.target.files];e.target.value='';await addFormImgs(fl)};
+$('fcam').onchange=async e=>{const fl=[...e.target.files];e.target.value='';await addFormImgs(fl)};
 $('fsS').onclick=()=>{
   const k=F.kind,note=($('fNote')?.value||'').trim();
   if(k==='closing'){
@@ -311,15 +329,17 @@ $('fsS').onclick=()=>{
   if(!(amount>0)){toast('اكتب المبلغ');$('fAmt').focus();return}
   const sup=($('fSup')?.value||'').trim();
   if((k==='invoice_cash'||k==='invoice_credit')&&!sup){toast('اكتب اسم المورد');$('fSup').focus();return}
-  if((k==='invoice_cash'||k==='invoice_credit')&&!F.img){toast('صوّر الفاتورة');return}
+  if((k==='invoice_cash'||k==='invoice_credit')&&!F.imgs.length){toast('صوّر الفاتورة');return}
   if(k==='expense'&&!note){toast('اكتب المصروف ده على إيه');$('fNote').focus();return}
   const meta={shift:F.shift};if(sup)meta.supplier=sup;if(k==='expense')meta.pocket=F.pocket;
   $('fs').classList.add('hide');
-  queue({kind:k,img:F.img,body:note||null,amount,meta});
+  const imgs=F.imgs.slice();
+  const first=queue({kind:k,img:imgs[0]||null,body:note||null,amount,meta});
+  if(imgs.length>1)first.then(t=>{if(typeof t.id==='number')imgs.slice(1).forEach(im=>queue({kind:'note',img:im,body:null,reply_to:t.id}))});
 };
 function queue(jb){
-  const tmp={id:'t'+Date.now()+Math.random(),reply_to:jb.reply_to||null,sender:'staff',kind:jb.kind,body:jb.body||null,amount:jb.amount??null,meta:jb.meta||null,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
-  msgs.push(tmp);render(true);push(tmp);
+  const tmp={id:'t'+Date.now()+Math.random(),reply_to:jb.reply_to||null,_localAudio:jb.audio?.url,meta0:null,sender:'staff',kind:jb.kind,body:jb.body||null,amount:jb.amount??null,meta:jb.meta||null,created_at:new Date().toISOString(),_pending:true,_local:jb.img?.url,_job:jb};
+  msgs.push(tmp);render(true);return push(tmp).then(()=>tmp);
 }
 
 async function load(first){
@@ -341,6 +361,7 @@ function snip(m){
   const who=m.sender==='staff'?'إنت':'المراجعة';
   const parts=[];
   if(m.image_url||m._local)parts.push('📷 صورة');
+  if(m.audio_url||m._localAudio)parts.push('🎤 فويس'+(m.meta&&m.meta.duration?' '+Math.floor(m.meta.duration/60)+':'+String(m.meta.duration%60).padStart(2,'0'):''));
   if(m.kind&&m.kind!=='note')parts.push(KL[m.kind]||m.kind);
   if(m.amount!=null)parts.push(fmtA(m.amount)+' ج');
   if(m.kind==='closing'&&m.meta&&m.meta.shift)parts.push(m.meta.shift);
@@ -369,6 +390,7 @@ function render(scroll){
       (rq?`<div class="quote" data-goto="${m.reply_to}"><b>${esc(rq.who)}</b><span>${esc(rq.t)}</span></div>`:'')+
       (m.kind&&m.kind!=='note'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
+      (m.audio_url||m._localAudio?`<audio controls preload="metadata" src="${m._localAudio||m.audio_url}"></audio>`:'')+
       (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
       (m.meta&&m.meta.supplier?`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`:'')+
       (m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: ${esc(m.meta.pocket)}</div>`:'')+
@@ -400,10 +422,12 @@ $('list').onclick=e=>{const g=e.target.closest('.quote[data-goto]');if(g){const 
 $('vClose').onclick=()=>$('viewer').classList.add('hide');
 
 /* photos */
-$('bCam').onclick=()=>$('file').click();
+$('bGal').onclick=()=>$('file').click();
+$('bCam').onclick=()=>$('camf').click();
+$('camf').onchange=async e=>{for(const f of e.target.files){try{files.push(await compress(f))}catch(x){toast('الصورة مش راضية تتفتح')}}e.target.value='';renderPrev();updSend()};
 $('file').onchange=async e=>{
   for(const f of e.target.files){try{files.push(await compress(f))}catch(x){toast('الصورة مش راضية تتفتح')}}
-  e.target.value='';renderPrev();
+  e.target.value='';renderPrev();updSend();
 };
 function renderPrev(){
   $('prev').innerHTML='';
@@ -422,13 +446,34 @@ function compress(file){
 }
 
 /* send */
-$('bSend').onclick=send;
+function updSend(){const empty=!$('txt').value.trim()&&!files.length;$('bSend').classList.toggle('mic',empty&&!rec&&!!(navigator.mediaDevices&&window.MediaRecorder))}
+$('txt').addEventListener('input',updSend);
+let rec=null,recChunks=[],recStart=0,recTimer=null,recCancel=false;
+async function startRec(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+    const mime=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);recChunks=[];recCancel=false;
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+    rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const dur=Math.round((Date.now()-recStart)/1000);const mt=rec.mimeType||mime||'audio/webm';rec=null;clearInterval(recTimer);showRec(false);
+      if(recCancel||dur<1||!recChunks.length){updSend();return}
+      const blob=new Blob(recChunks,{type:mt});const ext=mt.includes('mp4')?'m4a':mt.includes('ogg')?'ogg':'webm';
+      const rid=replyTo?replyTo.id:null;clearReply();
+      queue({kind:'note',audio:{blob,ext,mime:mt.split(';')[0],dur,url:URL.createObjectURL(blob)},body:null,reply_to:rid,meta:{duration:dur}});updSend()};
+    rec.start();recStart=Date.now();showRec(true);
+    recTimer=setInterval(()=>{const t=Math.floor((Date.now()-recStart)/1000);$('recT').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');if(t>=300)rec&&rec.stop()},250);
+  }catch(e){toast('لازم تسمح للأبلكيشن يستخدم المايك');rec=null;showRec(false)}
+}
+function showRec(on){$('box').classList.toggle('hide',on);$('recbar').classList.toggle('hide',!on);$('recT').textContent='0:00';$('bSend').classList.toggle('mic',!on&&!$('txt').value.trim()&&!files.length)}
+$('recX').onclick=()=>{recCancel=true;rec&&rec.stop()};
+$('bSend').onclick=()=>{if(rec){rec.stop();return}if($('bSend').classList.contains('mic')){startRec();return}send()};
 async function send(){
   const body=$('txt').value.trim();
   if(!body&&!files.length)return;
   if(['treasury','delivery'].includes(kind)&&!files.length){toast('صوّر الورقة الأول');return}
   const k=kind,list=files.slice();
-  $('txt').value='';files=[];renderPrev();$('txt').oninput();
+  $('txt').value='';files=[];renderPrev();$('txt').oninput();updSend();
   if(k!=='note'){kind='note';renderKinds();upd()}
   const rid=replyTo?replyTo.id:null;clearReply();
   const jobs=list.length?list.map((f,i)=>({kind:k,img:f,body:i===list.length-1?body:null,reply_to:i===0?rid:null})):[{kind:k,img:null,body,reply_to:rid}];
@@ -444,16 +489,23 @@ async function push(tmp){
         if(!r.ok)throw new Error('رفع الصورة فشل');
         image_path=u.path;
       }
+      let audio_path=null;
+      if(jb.audio){
+        const u=await api('upload_url',{ext:jb.audio.ext});
+        const r=await fetch(u.url,{method:'PUT',headers:{'content-type':jb.audio.mime,'x-upsert':'false'},body:jb.audio.blob});
+        if(!r.ok)throw new Error('رفع الفويس فشل');
+        audio_path=u.path;
+      }
       let j;
       if(jb.closing)j=await api('closing',{shift:jb.closing.shift,fields:jb.closing.fields});
-      else j=await api('send',{kind:k,body:jb.body||null,amount:jb.amount??null,image_path,meta:jb.meta||null,reply_to:jb.reply_to||null});
+      else j=await api('send',{kind:k,body:jb.body||null,amount:jb.amount??null,image_path,audio_path,meta:jb.meta||null,reply_to:jb.reply_to||null});
       tmp.id=j.id;tmp._pending=false;tmp._fail=false;tmp.sheet_status=j.sheet_status||null;delete tmp._job;if(j.id>lastId)lastId=j.id;
     }catch(e){tmp._pending=false;tmp._fail=true;toast(e.message+' — دوس على الرسالة عشان تبعتها تاني')}
     render(true);
 }
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-upd();
+upd();updSend();
 if(S.token){startChat();api('me').catch(()=>{})}else showLogin();
 </script>
 </body>
