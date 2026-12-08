@@ -16,3 +16,18 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: da77fd5165dc79f35a5d3c58ca9dc021
           command: pages deploy public --project-name=selfcare-pharmacy-backup --branch=main
+      # Staff app (شيفت) on its own site, so it can be installed on phones that
+      # already have the pharmacy orders app (that app's scope covers /staff/).
+      - name: Create staff app project (first run only)
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: da77fd5165dc79f35a5d3c58ca9dc021
+          command: pages project create selfcare-shift --production-branch=main
+      - name: Deploy staff app
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: da77fd5165dc79f35a5d3c58ca9dc021
+          command: pages deploy public/staff --project-name=selfcare-shift --branch=main
