@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1f4e79">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<title>شيفت — الإدارة</title>
+<style>
+:root{--hd:#1f4e79;--acc:#00a884;--bg:#efeae2;--me:#d9fdd3;--mut:#667781;--line:#e9edef}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f0f2f5;color:#111b21}
+button{font-family:inherit;border:0;cursor:pointer;background:none}input,textarea{font-family:inherit;font-size:16px}
+.hide{display:none!important}
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:340px;box-shadow:0 6px 24px rgba(0,0,0,.12);text-align:center}
+.card input{width:100%;padding:13px;border:1px solid #d1d7db;border-radius:10px;margin:14px 0;text-align:center;letter-spacing:4px}
+.btn{width:100%;padding:13px;border-radius:22px;background:var(--acc);color:#fff;font-size:16px;font-weight:700}
+#app{height:100%;display:flex}
+#side{width:320px;max-width:100%;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.top{background:var(--hd);color:#fff;padding:14px 16px;font-weight:700;display:flex;align-items:center;gap:10px}
+.top .sp{flex:1}.top button{color:#fff;font-size:20px}
+.st{display:flex;flex-direction:column;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.st.on{background:#f0f2f5}.st b{font-size:16px}.st span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#list{flex:1;overflow-y:auto;padding:10px;background:var(--bg)}
+.row{display:flex;margin:3px 0}.row.me{justify-content:flex-end}.row.them{justify-content:flex-start}
+.b{max-width:78%;padding:6px 8px 5px;border-radius:8px;box-shadow:0 1px .5px rgba(0,0,0,.13);font-size:15px;line-height:1.45;background:#fff}
+.row.me .b{background:var(--me)}.row.adm .b{background:#e3ecfa}
+.who{font-size:12.5px;font-weight:700;color:#1f7aec;margin-bottom:2px}
+.b img{display:block;max-width:100%;width:240px;border-radius:6px;margin-bottom:4px;cursor:zoom-in}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:#eef;margin-bottom:4px}
+.amt{font-weight:800;direction:ltr;text-align:right}.txt{white-space:pre-wrap;word-break:break-word}
+.meta{font-size:11px;color:var(--mut);direction:ltr;text-align:left}
+.kv{font-size:13.5px}.kv div{display:flex;justify-content:space-between;gap:14px}.kv span:last-child{direction:ltr;font-weight:700}
+.day{text-align:center;margin:10px 0}.day span{background:#fff;color:var(--mut);font-size:12.5px;padding:4px 12px;border-radius:8px}
+.comp{display:flex;gap:6px;padding:8px;background:#f0f2f5}
+.comp textarea{flex:1;border:0;border-radius:20px;padding:11px 14px;resize:none;outline:none;max-height:120px}
+.comp button{background:var(--acc);color:#fff;border-radius:20px;padding:0 18px;font-weight:700}
+.empty{margin:auto;color:var(--mut)}
+#viewer{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:9}#viewer img{max-width:100%;max-height:100%}
+@media(max-width:700px){#side{width:100%}#app.chat #side{display:none}#app:not(.chat) #main{display:none}}
+</style>
+</head>
+<body>
+<section id="login"><div class="card"><h2 style="margin:0">شيفت — الإدارة</h2><input id="pw" type="password" inputmode="numeric" placeholder="كلمة السر"><button class="btn" id="go">دخول</button><div id="err" style="color:#c62828;margin-top:10px;min-height:20px"></div></div></section>
+<section id="app" class="hide">
+  <div id="side"><div class="top"><span>الموظفين</span><span class="sp"></span><button id="rf" title="تحديث">⟳</button></div><div id="staff"></div></div>
+  <div id="main"><div class="top"><button id="back">→</button><span id="cn"></span><span class="sp"></span></div><div id="list"><div class="empty">اختار موظف</div></div>
+  <div class="comp"><textarea id="txt" rows="1" placeholder="اكتب رسالة للموظف (هتظهر باسم الإدارة)"></textarea><button id="send">إرسال</button></div></div>
+</section>
+<div id="viewer" class="hide"><img id="vImg"></div>
+<script>
+const API='https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-chat';
+const $=id=>document.getElementById(id);
+let PW='';try{PW=sessionStorage.getItem('sc_admin')||localStorage.getItem('sc_admin')||''}catch(e){}
+let cur=null,staff=[],timer=null;
+const KL={note:'',invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت',treasury:'صورة الخزائن',delivery:'ورقة الدليفري',handover:'تسليم الدرج'};
+const CF={cash:'كاش',visa:'فيزا + انستاباي',vodafone:'فودافون كاش',usd:'دولار',eur:'يورو',gbp:'استرليني',tawreed_cash:'توريد كاش',tawreed_visa:'توريد فيزا'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fa=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const ft=d=>new Date(d).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Africa/Cairo'});
+async function api(action,d={}){const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,admin_pw:PW,...d})});const j=await r.json();if(!r.ok)throw new Error(j.error||'خطأ');return j}
+$('go').onclick=async()=>{PW=$('pw').value.trim();try{await api('admin_login');try{localStorage.setItem('sc_admin',PW)}catch(e){}start()}catch(e){$('err').textContent=e.message}};
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+async function start(){$('login').classList.add('hide');$('app').classList.remove('hide');await loadStaff();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden){loadStaff();if(cur)openChat(cur,true)}},30000)}
+async function loadStaff(){try{const j=await api('admin_staff');staff=j.staff;$('staff').innerHTML=staff.map(s=>`<div class="st ${cur===s.id?'on':''}" data-id="${s.id}"><b>${esc(s.name)} <small style="color:#667781;font-weight:400">${s.pharmacy==='awny'?'د. عوني':'د. توماس'}</small></b><span>${s.last?esc((s.last.sender==='staff'?'':s.last.sender==='admin'?'الإدارة: ':'المراجعة: ')+(KL[s.last.kind]||'')+' '+(s.last.amount!=null?fa(s.last.amount)+' ':'')+(s.last.body||'')).slice(0,60)+' · '+ft(s.last.created_at):'لسه مفيش رسايل'}</span></div>`).join('')}catch(e){if(/غلط/.test(e.message)){localStorage.removeItem('sc_admin');location.reload()}}}
+$('staff').onclick=e=>{const d=e.target.closest('.st');if(d)openChat(d.dataset.id)};
+$('rf').onclick=()=>{loadStaff();if(cur)openChat(cur,true)};
+$('back').onclick=()=>{$('app').classList.remove('chat')};
+async function openChat(id,keep){
+  cur=id;$('app').classList.add('chat');const s=staff.find(x=>x.id===id);$('cn').textContent=s?s.name:'';
+  document.querySelectorAll('.st').forEach(x=>x.classList.toggle('on',x.dataset.id===id));
+  const L=$('list');const atB=L.scrollHeight-L.scrollTop-L.clientHeight<100;
+  const j=await api('admin_messages',{staff_id:id});let h='',day='';
+  for(const m of j.messages){
+    const dk=new Date(m.created_at).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',timeZone:'Africa/Cairo'});if(dk!==day){h+=`<div class="day"><span>${dk}</span></div>`;day=dk}
+    const side=m.sender==='staff'?'me':m.sender==='admin'?'them adm':'them';
+    let body='';
+    if(m.sender!=='staff')body+=`<div class="who">${m.sender==='admin'?'الإدارة':'المراجعة'}</div>`;
+    if(m.kind&&m.kind!=='note')body+=`<div class="tag">${KL[m.kind]||m.kind}${m.meta&&m.meta.subtype==='pay_supplier'?' · سداد مورد':m.meta&&m.meta.subtype==='owner'?' · سحب صاحب الصيدلية':''}${m.meta&&m.meta.shift?' · '+esc(m.meta.shift):''}</div>`;
+    if(m.image_url)body+=`<img src="${m.image_url}" loading="lazy">`;
+    if(m.amount!=null)body+=`<div class="amt">${fa(m.amount)} ج</div>`;
+    if(m.meta&&m.meta.supplier)body+=`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`;
+    if(m.kind==='expense'&&m.meta&&m.meta.pocket)body+=`<div class="txt">من: ${esc(m.meta.pocket)}</div>`;
+    if(m.kind==='closing'&&m.meta&&m.meta.fields)body+=`<div class="kv">${Object.entries(m.meta.fields).filter(([k])=>k!=='note').map(([k,v])=>`<div><span>${CF[k]||k}</span><span>${fa(v)}</span></div>`).join('')}</div>`;
+    if(m.kind==='handover'&&m.meta&&m.meta.counts)body+=`<div class="kv">${['cash','usd','eur','gbp'].map(k=>{const df=(m.meta.diffs||{})[k]||0;return `<div><span>${CF[k]}</span><span>${fa(m.meta.counts[k]||0)} / ${fa((m.meta.expected||{})[k]||0)} ${Math.abs(df)<.01?'✅':`<b style="color:${df>0?'#0a7a46':'#c62828'}">${df>0?'+':''}${fa(df)}</b>`}</span></div>`}).join('')}</div>`;
+    if(m.body)body+=`<div class="txt">${esc(m.body)}</div>`;
+    if(m.sheet_status&&m.sheet_status.startsWith('error'))body+=`<div style="color:#c62828;font-size:12px">⚠ متسجلش في الشيت</div>`;
+    body+=`<div class="meta">${ft(m.created_at)}</div>`;
+    h+=`<div class="row ${side}"><div class="b">${body}</div></div>`;
+  }
+  L.innerHTML=h||'<div class="empty">لسه مفيش رسايل</div>';if(!keep||atB)L.scrollTop=L.scrollHeight;
+}
+$('list').onclick=e=>{const i=e.target.closest('img');if(i){$('vImg').src=i.src;$('viewer').classList.remove('hide')}};
+$('viewer').onclick=()=>$('viewer').classList.add('hide');
+$('send').onclick=async()=>{const t=$('txt').value.trim();if(!t||!cur)return;$('send').disabled=true;try{await api('admin_send',{staff_id:cur,body:t});$('txt').value='';await openChat(cur);loadStaff()}catch(e){alert(e.message)}$('send').disabled=false};
+if(PW)api('admin_login').then(start).catch(()=>{});
+</script>
+</body>
+</html>

@@ -127,6 +127,11 @@ input,textarea{font-family:inherit;font-size:16px}
 .phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .phs div{position:relative}.phs img{width:60px;height:60px;object-fit:cover;border-radius:8px}
 .phs button{position:absolute;top:-5px;left:-5px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font-size:12px;line-height:20px;padding:0}
+
+.res{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.8}
+.res .r{display:flex;justify-content:space-between;gap:10px}.res .r span:last-child{direction:ltr;font-weight:700}
+.ok2{background:#e8f7ee}.bad2{background:#fdecea}
+.dpos{color:#0a7a46}.dneg{color:#c62828}
 #viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 #viewer img{max-width:100%;max-height:100%}
 #viewer button{position:absolute;top:14px;right:14px;color:#fff;font-size:28px}
@@ -158,7 +163,7 @@ input,textarea{font-family:inherit;font-size:16px}
     <img src="icon-192.png" alt="">
     <div><div class="t1" id="hName"></div><div class="t2" id="hSub"></div></div>
     <div class="sp"></div>
-    <button class="menu" id="bMenu">⋮</button>
+    <button class="menu" id="bBal" title="رصيد الخزنة" style="font-size:20px">💰</button><button class="menu" id="bMenu">⋮</button>
   </div>
   <div class="pop hide" id="pop"><button id="bOut">تسجيل خروج</button></div>
   <div id="list"></div>
@@ -181,6 +186,7 @@ input,textarea{font-family:inherit;font-size:16px}
 </section>
 
 <div id="fs" class="hide"><div class="fsb"><div class="fsh"><b id="fsT"></b><button id="fsX">✕</button></div><div class="fsc" id="fsC"></div><div class="fsf"><button class="btn" id="fsS">إرسال</button></div></div></div>
+<datalist id="supList"></datalist>
 <input id="ffile" type="file" accept="image/*" multiple class="hide">
 <input id="fcam" type="file" accept="image/*" capture="environment" class="hide">
 <div id="viewer" class="hide"><button id="vClose">✕</button><img id="vImg" alt=""></div>
@@ -188,9 +194,11 @@ input,textarea{font-family:inherit;font-size:16px}
 <script>
 const API='https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-chat';
 const PH={awny:'صيدلية د. عوني',thomas:'صيدلية د. توماس'};
-const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['treasury','صورة الخزائن'],['delivery','ورقة الدليفري']];
+const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['handover','تسليم الدرج'],['treasury','صورة الخزائن'],['delivery','ورقة الدليفري']];
 const KL0={note:'ملاحظة'};
-const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت'});
+const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت',handover:'تسليم الدرج'});
+const HV=[['cash','كاش جنيه'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £']];const HVL=Object.fromEntries(HV);
+const BALL={cash:'كاش',visa:'فيزا',vodafone:'فودافون كاش',usd:'دولار',eur:'يورو',gbp:'استرليني'};
 const CF=[['cash','كاش'],['visa','فيزا + انستاباي (قبل العمولة)'],['vodafone','فودافون كاش'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £'],['tawreed_cash','توريد كاش'],['tawreed_visa','توريد فيزا']];
 const CFL=Object.fromEntries(CF);
 const $=id=>document.getElementById(id);
@@ -249,7 +257,7 @@ function logout(){if(S.token)fetch(API,{method:'POST',headers:{'content-type':'a
 /* ---------- chat ---------- */
 function startChat(){
   $('login').classList.add('hide');$('chat').classList.remove('hide');
-  $('hName').textContent=S.name;$('hSub').textContent=PH[S.pharmacy]||S.pharmacy;
+  $('hName').textContent=S.name;$('hSub').textContent=(PH[S.pharmacy]||S.pharmacy)+' · الرد خلال ساعة';loadSuppliers();
   renderKinds();load(true);
   clearInterval(pollT);pollT=setInterval(()=>{if(!document.hidden)load()},20000);
 }
@@ -271,6 +279,26 @@ function upd(){
 }
 $('txt').oninput=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
 
+/* ---------- suppliers / balance / handover ---------- */
+async function loadSuppliers(){try{const j=await api('suppliers');$('supList').innerHTML=j.suppliers.map(n=>`<option value="${esc(n)}">`).join('')}catch(e){}}
+function showSheet(title,html){$('fsT').textContent=title;$('fsC').innerHTML=html;$('fsS').textContent='تمام';$('fsS').disabled=false;F={kind:'info'};$('fs').classList.remove('hide')}
+$('bBal').onclick=async()=>{
+  showSheet('رصيد الخزنة','<div class="sum">بيجيب الأرقام من الشيت...</div>');
+  try{const j=await api('balance');
+    $('fsC').innerHTML=`<div class="res ok2">`+Object.entries(BALL).map(([k,l])=>`<div class="r"><span>${l}</span><span>${fmtA(j.balance[k]||0)}</span></div>`).join('')+
+      `<div class="r" style="border-top:1px solid #cde;margin-top:4px;padding-top:4px"><span>الإجمالي بالجنيه</span><span>${fmtA(j.total_egp||0)}</span></div></div><div class="sum">من شيت ${esc(j.tab)} — حسب آخر تقفيل ومصروف اتسجلوا.</div>`;
+  }catch(e){$('fsC').innerHTML=`<div class="res bad2">${esc(e.message)}</div>`}
+};
+function handoverHtml(m){
+  const d=m.diffs||{},c=m.counts||{},x=m.expected||{};let allOk=true;
+  const rows=HV.map(([f,l])=>{const df=d[f]||0;if(Math.abs(df)>=0.01)allOk=false;
+    return `<div class="r"><span>${l}</span><span>${fmtA(c[f]||0)} / ${fmtA(x[f]||0)} ${Math.abs(df)<0.01?'✅':`<b class="${df>0?'dpos':'dneg'}">${df>0?'زيادة':'عجز'} ${fmtA(Math.abs(df))}</b>`}</span></div>`}).join('');
+  return {ok:allOk,html:`<div class="res ${allOk?'ok2':'bad2'}"><div class="r" style="font-size:12.5px;color:#667781"><span>العملة</span><span>اللي اتعد / الشيت</span></div>${rows}</div>`};
+}
+function showHandover(m){const h=handoverHtml(m);
+  showSheet('نتيجة تسليم الدرج',(h.ok?'<div class="sum">الدرج مظبوط مع الشيت ✅</div>':'<div class="sum">فيه فرق بين اللي اتعد والشيت — اتأكد من العد ومن إن كل المصاريف والتقفيل اتبعتوا. الفرق اتسجل.</div>')+h.html)}
+$('fsS').addEventListener('click',e=>{if(F.kind==='info'){e.stopImmediatePropagation();$('fs').classList.add('hide')}},true);
+
 /* ---------- forms ---------- */
 function curShift(){const h=+new Date().toLocaleString('en-GB',{hour:'2-digit',hour12:false,timeZone:'Africa/Cairo'})%24;return (h>=5&&h<17)?'صباحي':'مسائي'}
 let F={};
@@ -278,34 +306,43 @@ function seg(id,opts,val){return `<div class="seg" id="${id}">`+opts.map(o=>`<bu
 function bindSeg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)}}
 function openForm(k){
   F={kind:k,shift:curShift(),pocket:'كاش',imgs:[]};
-  const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت'}[k];
+  const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت',handover:'تسليم الدرج'}[k];F.sub='normal';
   $('fsT').textContent=T;
   let h=`<div class="fl">الشيفت</div>`+seg('fShift',['صباحي','مسائي'],F.shift);
   if(k==='invoice_cash'||k==='invoice_credit'){
-    h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" placeholder="مثلاً: ابن سينا، فارما أوفرسيز">
+    h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار من القايمة">
         <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
         <div class="fl">صورة الفاتورة (ممكن أكتر من صورة)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
         (k==='invoice_cash'?'<div class="sum">هتتسجل في الشيت مصروف من الكاش.</div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
-    h+=`<div class="fl">اتدفع من</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+
-       `<div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
-        <div class="fl">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب...">
+    h+=`<div class="fl">نوع المصروف</div>`+seg('fSub',['مصروف عادي','سداد مورد','سحب صاحب الصيدلية'],'مصروف عادي')+
+       `<div class="fl">اتدفع من</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+
+       `<div id="fSupW" class="hide"><div class="fl">المورد اللي اتدفعله</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div>
+        <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
+        <div class="fl" id="fNoteL">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب...">
         <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="sum">هيتسجل في جدول المصروفات في الشيت على طول.</div>`;
+  }else if(k==='handover'){
+    h+=`<div class="sum" style="margin-top:12px">ابعت <b>تقفيل الشيفت</b> الأول، وبعدين عِد الدرج واكتب اللي في إيدك فعلاً. الأبلكيشن هيقارنه بالشيت على طول.</div>
+        <div class="grid2" style="margin-top:6px">`+HV.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-h="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+`</div>
+        <div class="fl">استلم منك (اختياري)</div><input class="fi" id="fRecv" placeholder="اسم الموظف اللي استلم">
+        <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`;
   }else{
-    h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي)</div><div class="grid2">`+
+    h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي = صفر)</div><div class="grid2">`+
        CF.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+
        `</div><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
   }
   $('fsC').innerHTML=h;
   bindSeg('fShift',v=>F.shift=v);
   if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
+  if($('fSub'))bindSeg('fSub',v=>{F.sub={'مصروف عادي':'normal','سداد مورد':'pay_supplier','سحب صاحب الصيدلية':'owner'}[v];
+    $('fSupW').classList.toggle('hide',F.sub!=='pay_supplier');$('fNoteL').textContent=F.sub==='normal'?'على إيه؟':'ملاحظة (اختياري)';});
   if($('fCam')){$('fCam').onclick=()=>$('fcam').click();$('fGal').onclick=()=>$('ffile').click();}
   if(k==='closing'){const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
     const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';};
     $('fsC').querySelectorAll('[data-f]').forEach(i=>i.oninput=up);up();}
-  $('fsS').textContent=k==='closing'?'إرسال التقفيل':'إرسال';
+  $('fsS').textContent=k==='closing'?'إرسال التقفيل':k==='handover'?'قارن وسلّم':'إرسال';
   $('fs').classList.remove('hide');
 }
 $('fsX').onclick=()=>$('fs').classList.add('hide');
@@ -317,12 +354,22 @@ $('fcam').onchange=async e=>{const fl=[...e.target.files];e.target.value='';awai
 $('fsS').onclick=()=>{
   const k=F.kind,note=($('fNote')?.value||'').trim();
   if(k==='closing'){
-    const fields={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!=='')fields[i.dataset.f]=Number(n)});
-    if(!Object.keys(fields).length){toast('اكتب أرقام التقفيل');return}
+    const fields={};let any=false;$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!==''){any=true;fields[i.dataset.f]=Number(n)}else fields[i.dataset.f]=0});
+    if(!any){toast('اكتب أرقام التقفيل');return}
     if(note)fields.note=note;
-    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+Object.entries(fields).filter(([f])=>f!=='note').map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`).join('\n')))return;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
     $('fs').classList.add('hide');
     queue({kind:'closing',closing:{shift:F.shift,fields},meta:{shift:F.shift,fields}});
+    return;
+  }
+  if(k==='handover'){
+    const counts={};$('fsC').querySelectorAll('[data-h]').forEach(i=>{const n=toEn(i.value);counts[i.dataset.h]=n?Number(n):0});
+    if(!confirm('تأكيد العد؟\n'+HV.map(([f,l])=>`${l}: ${fmtA(counts[f])}`).join('\n')))return;
+    $('fsS').disabled=true;$('fsS').textContent='بيقارن...';
+    api('handover',{counts,shift:F.shift,receiver:($('fRecv').value||'').trim()||null,note:note||null}).then(j=>{
+      $('fsS').disabled=false;msgs.push({id:j.id,sender:'staff',kind:'handover',meta:j.meta,body:note||null,created_at:j.created_at});if(j.id>lastId)lastId=j.id;render(true);
+      showHandover(j.meta);
+    }).catch(e=>{$('fsS').disabled=false;$('fsS').textContent='قارن وسلّم';toast(e.message)});
     return;
   }
   const amt=toEn($('fAmt').value);const amount=amt?Number(amt):NaN;
@@ -330,8 +377,9 @@ $('fsS').onclick=()=>{
   const sup=($('fSup')?.value||'').trim();
   if((k==='invoice_cash'||k==='invoice_credit')&&!sup){toast('اكتب اسم المورد');$('fSup').focus();return}
   if((k==='invoice_cash'||k==='invoice_credit')&&!F.imgs.length){toast('صوّر الفاتورة');return}
-  if(k==='expense'&&!note){toast('اكتب المصروف ده على إيه');$('fNote').focus();return}
-  const meta={shift:F.shift};if(sup)meta.supplier=sup;if(k==='expense')meta.pocket=F.pocket;
+  if(k==='expense'&&F.sub==='normal'&&!note){toast('اكتب المصروف ده على إيه');$('fNote').focus();return}
+  if(k==='expense'&&F.sub==='pay_supplier'&&!sup){toast('اختار المورد');$('fSup').focus();return}
+  const meta={shift:F.shift};if(sup)meta.supplier=sup;if(k==='expense'){meta.pocket=F.pocket;if(F.sub!=='normal')meta.subtype=F.sub}
   $('fs').classList.add('hide');
   const imgs=F.imgs.slice();
   const first=queue({kind:k,img:imgs[0]||null,body:note||null,amount,meta});
@@ -358,7 +406,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 
 function snip(m){
   if(!m)return{who:'',t:'رسالة'};
-  const who=m.sender==='staff'?'إنت':'المراجعة';
+  const who=m.sender==='staff'?'إنت':m.sender==='admin'?'الإدارة':'المراجعة';
   const parts=[];
   if(m.image_url||m._local)parts.push('📷 صورة');
   if(m.audio_url||m._localAudio)parts.push('🎤 فويس'+(m.meta&&m.meta.duration?' '+Math.floor(m.meta.duration/60)+':'+String(m.meta.duration%60).padStart(2,'0'):''));
@@ -386,9 +434,10 @@ function render(scroll){
     let st='';if(me){st=m._fail?' <span class="fail">⚠ مااتبعتش</span>':(m._pending?' 🕓':' <span class="tick">✓✓</span>')}
     const rt=m.reply_to?msgs.find(x=>x.id===m.reply_to):null;const rq=m.reply_to?snip(rt):null;
     h+=`<div class="row ${me?'me':'them'}"><div class="b" data-id="${m.id}"${m._fail?` data-fail="${m.id}"`:''}><span class="rhint">↩</span>`+
-      (me?'':'<div class="who">المراجعة</div>')+
+      (me?'':`<div class="who">${m.sender==='admin'?'الإدارة':'المراجعة'}</div>`)+
+      (m.kind==='handover'&&m.meta&&m.meta.counts?`<div class="tag k-closing">تسليم الدرج · ${esc(m.meta.shift||'')}</div>`+handoverHtml(m.meta).html+(m.meta.receiver?`<div class="txt">استلم: ${esc(m.meta.receiver)}</div>`:''):'')+
       (rq?`<div class="quote" data-goto="${m.reply_to}"><b>${esc(rq.who)}</b><span>${esc(rq.t)}</span></div>`:'')+
-      (m.kind&&m.kind!=='note'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}</div>`:'')+
+      (m.kind&&m.kind!=='note'&&m.kind!=='handover'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}${m.meta&&m.meta.subtype==='pay_supplier'?' · سداد مورد':m.meta&&m.meta.subtype==='owner'?' · سحب صاحب الصيدلية':''}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
       (m.audio_url||m._localAudio?`<audio controls preload="metadata" src="${m._localAudio||m.audio_url}"></audio>`:'')+
       (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
@@ -396,7 +445,7 @@ function render(scroll){
       (m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: ${esc(m.meta.pocket)}</div>`:'')+
       (m.kind==='closing'&&m.meta&&m.meta.fields?`<div class="ctab">${m.meta.shift?`<div><span>الشيفت</span><span>${esc(m.meta.shift)}</span></div>`:''}${Object.entries(m.meta.fields).filter(([f])=>f!=='note').map(([f,n])=>`<div><span>${CFL[f]||f}</span><span>${fmtA(n)}</span></div>`).join('')}${m.meta.fields.note?`<div class="txt">${esc(m.meta.fields.note)}</div>`:''}</div>`:'')+
       (m.body?`<div class="txt">${esc(m.body)}</div>`:'')+
-      (me&&m.sheet_status?(m.sheet_status.startsWith('ok')?'<div class="shst ok">📄 اتسجل في الشيت</div>':m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
+      (me&&m.sheet_status?(m.sheet_status.startsWith('ok')?(m.kind==='invoice_credit'?'<div class="shst ok">📒 اتسجلت في مديونيات الموردين</div>':'<div class="shst ok">📄 اتسجل في الشيت</div>'):m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
       `<div class="meta">${fmtT(m.created_at)}${st}</div></div></div>`;
   });
   L.innerHTML=h;
