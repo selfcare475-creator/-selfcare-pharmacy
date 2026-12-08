@@ -1367,6 +1367,11 @@ function deliveryFeeValue(o){
 }
 function deliveryFeeHtml(o){
   /* 2026-10-24: free-delivery promo orders (free_delivery = "promo72") show FREE, not 0 */
+  /* 2026-12-08: abandoned-cart offer (free_delivery = "half:<cart>") = customer pays HALF the delivery, not free */
+  if(o && /^half:/i.test(String(o.free_delivery||""))){
+    const fee=deliveryFeeValue(o);
+    return '<div class="amount-pills">'+pill(formatMoney(fee)+" جنيه","main")+pill("خصم 50% توصيل (بدل "+formatMoney(fee*2)+") – عرض متابعة السلة","free")+'</div>';
+  }
   if(o && o.free_delivery) return '<div class="amount-pills">'+pill("مجاني 🎉"+(String(o.free_delivery).match(/\d+/)?" (عرض كود "+String(o.free_delivery).match(/\d+/)[0]+")":""),"free")+'</div>';
   if(!hasDeliveryFeeField(o)) return '<div class="amount-pills">'+pill("غير محدد","warn")+'</div>';
   return '<div class="amount-pills">'+pill(formatMoney(deliveryFeeValue(o))+" جنيه","main")+'</div>';
