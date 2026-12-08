@@ -446,7 +446,7 @@ function compress(file){
 }
 
 /* send */
-function updSend(){const empty=!$('txt').value.trim()&&!files.length;$('bSend').classList.toggle('mic',empty&&!rec&&!!(navigator.mediaDevices&&window.MediaRecorder))}
+function updSend(){const empty=!$('txt').value.trim()&&!files.length;$('bSend').classList.remove('mic') /* voice notes disabled */}
 $('txt').addEventListener('input',updSend);
 let rec=null,recChunks=[],recStart=0,recTimer=null,recCancel=false;
 async function startRec(){
