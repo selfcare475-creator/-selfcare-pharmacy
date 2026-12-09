@@ -194,9 +194,9 @@ input,textarea{font-family:inherit;font-size:16px}
 <script>
 const API='https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-chat';
 const PH={awny:'صيدلية د. عوني',thomas:'صيدلية د. توماس'};
-const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['handover','تسليم الدرج'],['treasury','صورة الخزائن'],['delivery','ورقة الدليفري']];
+const KINDS=[['invoice_cash','فاتورة كاش'],['invoice_credit','فاتورة أجل'],['expense','مصروف'],['closing','تقفيل الشيفت'],['delivery','ورقة الدليفري']];
 const KL0={note:'ملاحظة'};
-const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت',handover:'تسليم الدرج'});
+const KL=Object.assign(Object.fromEntries(KINDS),{note:'ملاحظة',closing:'تقفيل الشيفت',handover:'تسليم الدرج',treasury:'رسيت التسليم / الخزائن'});
 const HV=[['cash','كاش جنيه'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £']];const HVL=Object.fromEntries(HV);
 const BALL={cash:'كاش',visa:'فيزا',vodafone:'فودافون كاش',usd:'دولار',eur:'يورو',gbp:'استرليني'};
 const CF=[['cash','كاش'],['visa','فيزا + انستاباي (قبل العمولة)'],['vodafone','فودافون كاش'],['usd','دولار $'],['eur','يورو €'],['gbp','استرليني £'],['tawreed_cash','توريد كاش'],['tawreed_visa','توريد فيزا']];
@@ -333,7 +333,13 @@ function openForm(k){
   }else{
     h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي = صفر)</div><div class="grid2">`+
        CF.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+
-       `</div><div class="sum" id="fDrw"></div><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
+       `</div><div class="sum" id="fDrw"></div>
+        <div class="fl" style="margin-top:16px;font-size:15px;color:#111b21">🗄 عِد الدرج</div>
+        <div class="sum" style="margin-top:2px">قبل ما ترحّل للخزنة: عِد الدرج كله <b>بالألف الافتتاحي</b> واكتب اللي في إيدك فعلاً.</div>
+        <div class="grid2" style="margin-top:6px">`+HV.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-h="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+`</div>
+        <div class="fl" style="margin-top:16px;font-size:15px;color:#111b21">🧾 صورة رسيت تسليم الدرج + الخزائن</div>
+        <div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
+        <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
   }
   $('fsC').innerHTML=h;
   bindSeg('fShift',v=>F.shift=v);
@@ -362,10 +368,19 @@ $('fsS').onclick=()=>{
   if(k==='closing'){
     const fields={};let any=false;$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!==''){any=true;fields[i.dataset.f]=Number(n)}else fields[i.dataset.f]=0});
     if(!any){toast('اكتب أرقام التقفيل');return}
+    const counts={};let anyC=false;$('fsC').querySelectorAll('[data-h]').forEach(i=>{const n=toEn(i.value);if(n!=='')anyC=true;counts[i.dataset.h]=n?Number(n):0});
+    if(!anyC){toast('عِد الدرج واكتب الكاش اللي فيه');$('fsC').querySelector('[data-h=cash]').focus();return}
+    if(!F.imgs.length){toast('صوّر رسيت تسليم الدرج المطبوع');return}
     if(note)fields.note=note;
-    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nعدّ الدرج:\n'+HV.map(([f,l])=>`${l}: ${fmtA(counts[f])}`).join('\n')+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
     $('fs').classList.add('hide');
-    queue({kind:'closing',closing:{shift:F.shift,fields},meta:{shift:F.shift,fields}});
+    const shift=F.shift,imgs=F.imgs.slice();
+    queue({kind:'closing',closing:{shift,fields},meta:{shift,fields}}).then(t=>{
+      if(typeof t.id!=='number')return;
+      imgs.forEach((im,i)=>queue({kind:'treasury',img:im,body:i===0?'رسيت تسليم الدرج / الخزائن':null,reply_to:t.id}));
+      api('handover',{counts,shift}).then(j=>{msgs.push({id:j.id,sender:'staff',kind:'handover',meta:j.meta,body:null,created_at:j.created_at});if(j.id>lastId)lastId=j.id;render(true);showHandover(j.meta)})
+        .catch(e=>toast('عدّ الدرج متسجلش: '+e.message));
+    });
     return;
   }
   if(k==='handover'){
