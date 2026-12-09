@@ -293,10 +293,11 @@ function handoverHtml(m){
   const d=m.diffs||{},c=m.counts||{},x=m.expected||{};let allOk=true;
   const rows=HV.map(([f,l])=>{const df=d[f]||0;if(Math.abs(df)>=0.01)allOk=false;
     return `<div class="r"><span>${l}</span><span>${fmtA(c[f]||0)} / ${fmtA(x[f]||0)} ${Math.abs(df)<0.01?'✅':`<b class="${df>0?'dpos':'dneg'}">${df>0?'زيادة':'عجز'} ${fmtA(Math.abs(df))}</b>`}</span></div>`}).join('');
-  return {ok:allOk,html:`<div class="res ${allOk?'ok2':'bad2'}"><div class="r" style="font-size:12.5px;color:#667781"><span>العملة</span><span>اللي اتعد / الشيت</span></div>${rows}</div>`};
+  const fl=m.basis==='closing'?`<div class="sum" style="margin-top:4px">المفروض = تقفيل الشيفت${m.float?' + '+fmtA(m.float)+' الافتتاحي':''}</div>`:'';
+  return {ok:allOk,html:`<div class="res ${allOk?'ok2':'bad2'}"><div class="r" style="font-size:12.5px;color:#667781"><span>العملة</span><span>اللي اتعد / المفروض</span></div>${rows}</div>${fl}`};
 }
 function showHandover(m){const h=handoverHtml(m);
-  showSheet('نتيجة تسليم الدرج',(h.ok?'<div class="sum">الدرج مظبوط مع الشيت ✅</div>':'<div class="sum">فيه فرق بين اللي اتعد والشيت — اتأكد من العد ومن إن كل المصاريف والتقفيل اتبعتوا. الفرق اتسجل.</div>')+h.html)}
+  showSheet('نتيجة تسليم الدرج',(h.ok?'<div class="sum">الدرج مظبوط مع التقفيل ✅</div>':'<div class="sum">فيه فرق بين اللي اتعد والتقفيل — اتأكد من العد ومن أرقام التقفيل. الفرق اتسجل.</div>')+h.html)}
 $('fsS').addEventListener('click',e=>{if(F.kind==='info'){e.stopImmediatePropagation();$('fs').classList.add('hide')}},true);
 
 /* ---------- forms ---------- */
@@ -324,7 +325,7 @@ function openForm(k){
         <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="sum">هيتسجل في جدول المصروفات في الشيت على طول.</div>`;
   }else if(k==='handover'){
-    h+=`<div class="sum" style="margin-top:12px">ابعت <b>تقفيل الشيفت</b> الأول، وبعدين عِد الدرج واكتب اللي في إيدك فعلاً. الأبلكيشن هيقارنه بالشيت على طول.</div>
+    h+=`<div class="sum" style="margin-top:12px">ابعت <b>تقفيل الشيفت</b> الأول. بعدها، <b>قبل ما ترحّل للخزنة</b>، عِد الدرج كله <b>بالألف الافتتاحي</b> واكتب اللي في إيدك فعلاً. الأبلكيشن هيقارنه بالتقفيل على طول.</div>
         <div class="grid2" style="margin-top:6px">`+HV.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-h="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+`</div>
         <div class="fl">استلم منك (اختياري)</div><input class="fi" id="fRecv" placeholder="اسم الموظف اللي استلم">
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`;
