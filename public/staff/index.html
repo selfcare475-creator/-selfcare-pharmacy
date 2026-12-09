@@ -306,7 +306,7 @@ let F={};
 function seg(id,opts,val){return `<div class="seg" id="${id}">`+opts.map(o=>`<button type="button" data-v="${o}" class="${o===val?'on':''}">${o}</button>`).join('')+'</div>'}
 function bindSeg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)}}
 function openForm(k){
-  F={kind:k,shift:curShift(),pocket:'كاش',imgs:[]};
+  F={kind:k,shift:curShift(),pocket:'كاش',src:'safe',imgs:[]};
   const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت',handover:'تسليم الدرج'}[k];F.sub='normal';
   $('fsT').textContent=T;
   let h=`<div class="fl">الشيفت</div>`+seg('fShift',['صباحي','مسائي'],F.shift);
@@ -315,15 +315,16 @@ function openForm(k){
         <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
         <div class="fl">صورة الفاتورة (ممكن أكتر من صورة)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
-        (k==='invoice_cash'?'<div class="sum">هتتسجل في الشيت مصروف من الكاش.</div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
+        (k==='invoice_cash'?`<div class="fl">اتدفعت من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+'<div class="sum" id="fSrcSum"></div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
     h+=`<div class="fl">نوع المصروف</div>`+seg('fSub',['مصروف عادي','سداد مورد','سحب صاحب الصيدلية'],'مصروف عادي')+
-       `<div class="fl">اتدفع من</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+
+       `<div class="fl">اتدفع من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+
+       `<div id="fPocketW"><div class="fl">من أنهي خانة في الخزنة</div>`+seg('fPocket',['كاش','فيزا','فودافون كاش'],'كاش')+`</div>`+
        `<div id="fSupW" class="hide"><div class="fl">المورد اللي اتدفعله</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div>
         <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
         <div class="fl" id="fNoteL">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب...">
         <div class="fl">صورة الإيصال (لو فيه)</div><div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
-        <div class="sum">هيتسجل في جدول المصروفات في الشيت على طول.</div>`;
+        <div class="sum" id="fSrcSum"></div>`;
   }else if(k==='handover'){
     h+=`<div class="sum" style="margin-top:12px">ابعت <b>تقفيل الشيفت</b> الأول. بعدها، <b>قبل ما ترحّل للخزنة</b>، عِد الدرج كله <b>بالألف الافتتاحي</b> واكتب اللي في إيدك فعلاً. الأبلكيشن هيقارنه بالتقفيل على طول.</div>
         <div class="grid2" style="margin-top:6px">`+HV.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-h="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+`</div>
@@ -332,15 +333,19 @@ function openForm(k){
   }else{
     h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي = صفر)</div><div class="grid2">`+
        CF.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+
-       `</div><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
+       `</div><div class="sum" id="fDrw"></div><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
   }
   $('fsC').innerHTML=h;
   bindSeg('fShift',v=>F.shift=v);
   if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
+  const srcTxt=()=>{if(!$('fSrcSum'))return;$('fSrcSum').innerHTML=F.src==='drawer'?'من <b>الدرج</b>: مش هيتسجل في الشيت. <b>اخصمه من الكاش وانت بتكتب التقفيل.</b>':(k==='invoice_cash'?'هتتسجل في الشيت مصروف من كاش الخزنة.':'هيتسجل في جدول مصروفات الخزنة في الشيت على طول.')};
+  if($('fSrc')){bindSeg('fSrc',v=>{F.src=v==='الدرج'?'drawer':'safe';if($('fPocketW'))$('fPocketW').classList.toggle('hide',F.src==='drawer');if(F.src==='drawer')F.pocket='كاش';srcTxt()});srcTxt();}
   if($('fSub'))bindSeg('fSub',v=>{F.sub={'مصروف عادي':'normal','سداد مورد':'pay_supplier','سحب صاحب الصيدلية':'owner'}[v];
     $('fSupW').classList.toggle('hide',F.sub!=='pay_supplier');$('fNoteL').textContent=F.sub==='normal'?'على إيه؟':'ملاحظة (اختياري)';});
   if($('fCam')){$('fCam').onclick=()=>$('fcam').click();$('fGal').onclick=()=>$('ffile').click();}
-  if(k==='closing'){const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
+  if(k==='closing'){const dr=()=>{const since=Date.now()-14*3600e3;const L=msgs.filter(m=>m.sender==='staff'&&(m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'&&m.meta.shift===F.shift&&new Date(m.created_at).getTime()>since&&!m._fail);
+      const t=L.reduce((a,m)=>a+Number(m.amount||0),0);$('fDrw').innerHTML=L.length?`💸 اتصرف من الدرج الشيفت ده: <b>${fmtA(t)}</b> (${L.length} مصروف) — اكتب الكاش <b>بعد ما تخصمه</b>.`:'';$('fDrw').classList.toggle('hide',!L.length)};
+    dr();bindSeg('fShift',v=>{F.shift=v;dr()});const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
     const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';};
     $('fsC').querySelectorAll('[data-f]').forEach(i=>i.oninput=up);up();}
   $('fsS').textContent=k==='closing'?'إرسال التقفيل':k==='handover'?'قارن وسلّم':'إرسال';
@@ -381,6 +386,7 @@ $('fsS').onclick=()=>{
   if(k==='expense'&&F.sub==='normal'&&!note){toast('اكتب المصروف ده على إيه');$('fNote').focus();return}
   if(k==='expense'&&F.sub==='pay_supplier'&&!sup){toast('اختار المورد');$('fSup').focus();return}
   const meta={shift:F.shift};if(sup)meta.supplier=sup;if(k==='expense'){meta.pocket=F.pocket;if(F.sub!=='normal')meta.subtype=F.sub}
+  if((k==='expense'||k==='invoice_cash')&&F.src==='drawer'){meta.source='drawer';meta.pocket='كاش'}
   $('fs').classList.add('hide');
   const imgs=F.imgs.slice();
   const first=queue({kind:k,img:imgs[0]||null,body:note||null,amount,meta});
@@ -438,15 +444,15 @@ function render(scroll){
       (me?'':`<div class="who">${m.sender==='admin'?'الإدارة':'المراجعة'}</div>`)+
       (m.kind==='handover'&&m.meta&&m.meta.counts?`<div class="tag k-closing">تسليم الدرج · ${esc(m.meta.shift||'')}</div>`+handoverHtml(m.meta).html+(m.meta.receiver?`<div class="txt">استلم: ${esc(m.meta.receiver)}</div>`:''):'')+
       (rq?`<div class="quote" data-goto="${m.reply_to}"><b>${esc(rq.who)}</b><span>${esc(rq.t)}</span></div>`:'')+
-      (m.kind&&m.kind!=='note'&&m.kind!=='handover'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}${m.meta&&m.meta.subtype==='pay_supplier'?' · سداد مورد':m.meta&&m.meta.subtype==='owner'?' · سحب صاحب الصيدلية':''}</div>`:'')+
+      (m.kind&&m.kind!=='note'&&m.kind!=='handover'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}${m.meta&&m.meta.subtype==='pay_supplier'?' · سداد مورد':m.meta&&m.meta.subtype==='owner'?' · سحب صاحب الصيدلية':''}${m.meta&&m.meta.source==='drawer'?' · من الدرج':''}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
       (m.audio_url||m._localAudio?`<audio controls preload="metadata" src="${m._localAudio||m.audio_url}"></audio>`:'')+
       (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
       (m.meta&&m.meta.supplier?`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`:'')+
-      (m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: ${esc(m.meta.pocket)}</div>`:'')+
+      ((m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'?`<div class="txt">من: الدرج 🗄</div>`:(m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: الخزنة (${esc(m.meta.pocket)})</div>`:''))+
       (m.kind==='closing'&&m.meta&&m.meta.fields?`<div class="ctab">${m.meta.shift?`<div><span>الشيفت</span><span>${esc(m.meta.shift)}</span></div>`:''}${Object.entries(m.meta.fields).filter(([f])=>f!=='note').map(([f,n])=>`<div><span>${CFL[f]||f}</span><span>${fmtA(n)}</span></div>`).join('')}${m.meta.fields.note?`<div class="txt">${esc(m.meta.fields.note)}</div>`:''}</div>`:'')+
       (m.body?`<div class="txt">${esc(m.body)}</div>`:'')+
-      (me&&m.sheet_status?(m.sheet_status.startsWith('ok')?(m.kind==='invoice_credit'?'<div class="shst ok">📒 اتسجلت في مديونيات الموردين</div>':'<div class="shst ok">📄 اتسجل في الشيت</div>'):m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
+      (me&&m.sheet_status?(m.sheet_status==='drawer'?'<div class="shst ok">🗄 من الدرج — اخصمه من التقفيل</div>':m.sheet_status==='drawer+ledger'?'<div class="shst ok">🗄 من الدرج — اتسجل في مديونيات الموردين، واخصمه من التقفيل</div>':m.sheet_status.startsWith('ok')?(m.kind==='invoice_credit'?'<div class="shst ok">📒 اتسجلت في مديونيات الموردين</div>':'<div class="shst ok">📄 اتسجل في الشيت</div>'):m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
       `<div class="meta">${fmtT(m.created_at)}${st}</div></div></div>`;
   });
   L.innerHTML=h;

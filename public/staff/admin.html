@@ -82,7 +82,7 @@ async function openChat(id,keep){
     if(m.image_url)body+=`<img src="${m.image_url}" loading="lazy">`;
     if(m.amount!=null)body+=`<div class="amt">${fa(m.amount)} ج</div>`;
     if(m.meta&&m.meta.supplier)body+=`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`;
-    if(m.kind==='expense'&&m.meta&&m.meta.pocket)body+=`<div class="txt">من: ${esc(m.meta.pocket)}</div>`;
+    if(m.meta&&m.meta.source==='drawer')body+=`<div class="txt">من: الدرج 🗄 (مش في الشيت)</div>`;else if(m.kind==='expense'&&m.meta&&m.meta.pocket)body+=`<div class="txt">من: الخزنة (${esc(m.meta.pocket)})</div>`;
     if(m.kind==='closing'&&m.meta&&m.meta.fields)body+=`<div class="kv">${Object.entries(m.meta.fields).filter(([k])=>k!=='note').map(([k,v])=>`<div><span>${CF[k]||k}</span><span>${fa(v)}</span></div>`).join('')}</div>`;
     if(m.kind==='handover'&&m.meta&&m.meta.counts)body+=`<div class="kv">${['cash','usd','eur','gbp'].map(k=>{const df=(m.meta.diffs||{})[k]||0;return `<div><span>${CF[k]}</span><span>${fa(m.meta.counts[k]||0)} / ${fa((m.meta.expected||{})[k]||0)} ${Math.abs(df)<.01?'✅':`<b style="color:${df>0?'#0a7a46':'#c62828'}">${df>0?'+':''}${fa(df)}</b>`}</span></div>`}).join('')}</div>`;
     if(m.body)body+=`<div class="txt">${esc(m.body)}</div>`;
