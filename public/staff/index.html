@@ -157,6 +157,25 @@ input,textarea{font-family:inherit;font-size:16px}
 #nbar{display:flex;align-items:center;gap:8px;background:#fff8e1;border-bottom:1px solid #ffe082;padding:8px 12px;font-size:13.5px;line-height:1.4}
 #nbar.hide{display:none}#nbar span{flex:1}#nbar button{background:var(--acc);color:#fff;border-radius:16px;padding:7px 14px;font-weight:700;font-size:13.5px;white-space:nowrap}
 #bNot.off::after{content:'';position:absolute;top:6px;left:6px;width:9px;height:9px;border-radius:50%;background:#ff5252}
+
+/* per-form colour themes */
+#fs{--fc:var(--acc);--fcl:#e7f8f1}
+#fs[data-k=invoice]{--fc:#1d6fd1;--fcl:#e9f2fd}
+#fs[data-k=expense]{--fc:#d9480f;--fcl:#fff1e8}
+#fs[data-k=closing]{--fc:#0a8f6a;--fcl:#e6f7f0}
+#fs .fsb{border-top:5px solid var(--fc)}
+#fs .fsh b{color:var(--fc)}
+#fs #fsS{background:var(--fc)}
+#fs .tile.on{border-color:var(--fc);background:var(--fcl);color:var(--fc);box-shadow:0 0 0 1px var(--fc) inset}
+#fs .pills button.on,#fs .chips button.on,#fs .seg button.on{background:var(--fc);border-color:var(--fc);color:#fff}
+#fs .ph1,#fs .phbig button{border-color:var(--fc);color:var(--fc);background:var(--fcl)}
+#fs .fi:focus,#fs .amtw:focus-within{border-color:var(--fc)}
+#fs .lnk{color:var(--fc)}
+#fs .fl{color:#54656f}
+.kinds button[data-k=invoice] i{background:#e9f2fd}.kinds button[data-k=expense] i{background:#fff1e8}
+.kinds button[data-k=closing] i{background:#e6f7f0}.kinds button[data-k=delivery] i{background:#f3e8fb}
+.kinds button i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px!important}
+.kinds button[data-k=invoice] span{color:#1d6fd1}.kinds button[data-k=expense] span{color:#d9480f}.kinds button[data-k=closing] span{color:#0a8f6a}.kinds button[data-k=delivery] span{color:#7b1fa2}
 .pills{display:flex;gap:6px;margin-bottom:2px}
 .pills button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:13.5px;line-height:1.2;color:#3b4a54}
 .pills button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -306,7 +325,7 @@ $('bOut').onclick=()=>{if(confirm('تسجيل خروج؟'))logout()};
 
 function renderKinds(){
   $('kinds').innerHTML='';
-  KINDS.forEach(([k,l])=>{const b=document.createElement('button');const sp=l.indexOf(' ');b.innerHTML=sp>0?`<i>${l.slice(0,sp)}</i><span>${l.slice(sp+1)}</span>`:l;b.className=k===kind?'on':'';b.onclick=()=>pickKind(k);$('kinds').appendChild(b)});
+  KINDS.forEach(([k,l])=>{const b=document.createElement('button');b.dataset.k=k;const sp=l.indexOf(' ');b.innerHTML=sp>0?`<i>${l.slice(0,sp)}</i><span>${l.slice(sp+1)}</span>`:l;b.className=k===kind?'on':'';b.onclick=()=>pickKind(k);$('kinds').appendChild(b)});
 }
 function pickKind(k){
   if(k==='treasury'||k==='delivery'){kind=k;renderKinds();upd();$('file').click();return}
@@ -326,7 +345,7 @@ function bindSup(){const i=$('fSup');if(!i)return;i.removeAttribute('list');cons
     L=L.slice(0,6);w.innerHTML=L.map(n=>`<button type="button">${esc(n)}</button>`).join('');w.classList.toggle('hide',!L.length||(L.length===1&&L[0]===i.value))};
   i.addEventListener('input',show);i.addEventListener('focus',show);i.addEventListener('blur',()=>setTimeout(()=>w.classList.add('hide'),150));
   w.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();i.value=b.textContent;w.classList.add('hide');i.dispatchEvent(new Event('change'))});}
-function showSheet(title,html){$('fsT').textContent=title;$('fsC').innerHTML=html;$('fsS').textContent='تمام';$('fsS').disabled=false;F={kind:'info'};$('fs').classList.remove('hide')}
+function showSheet(title,html){$('fs').dataset.k='info';$('fsT').textContent=title;$('fsC').innerHTML=html;$('fsS').textContent='تمام';$('fsS').disabled=false;F={kind:'info'};$('fs').classList.remove('hide')}
 $('bBal').onclick=async()=>{
   showSheet('رصيد الخزنة','<div class="sum">بيجيب الأرقام من الشيت...</div>');
   try{const j=await api('balance');
@@ -351,6 +370,7 @@ let F={};
 function seg(id,opts,val){return `<div class="seg" id="${id}">`+opts.map(o=>`<button type="button" data-v="${o}" class="${o===val?'on':''}">${o}</button>`).join('')+'</div>'}
 function bindSeg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$(id).children].forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)}}
 function openForm(k){
+  $('fs').dataset.k=k;
   F={kind:k,shift:curShift(),pocket:'كاش',src:'safe',imgs:[]};
   const T={invoice_cash:'فاتورة كاش',invoice_credit:'فاتورة أجل',expense:'مصروف',closing:'تقفيل الشيفت',handover:'تسليم الدرج'}[k];F.sub='normal';
   $('fsT').textContent=T;
