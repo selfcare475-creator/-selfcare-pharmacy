@@ -176,6 +176,8 @@ input,textarea{font-family:inherit;font-size:16px}
 .kinds button[data-k=closing] i{background:#e6f7f0}.kinds button[data-k=delivery] i{background:#f3e8fb}
 .kinds button i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px!important}
 .kinds button[data-k=invoice] span{color:#1d6fd1}.kinds button[data-k=expense] span{color:#d9480f}.kinds button[data-k=closing] span{color:#0a8f6a}.kinds button[data-k=delivery] span{color:#7b1fa2}
+.phm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.phm.hide{display:none}
+.phm button{padding:11px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--fc,var(--acc));color:var(--fc,var(--acc));font-weight:700;font-size:14.5px}
 .pills{display:flex;gap:6px;margin-bottom:2px}
 .pills button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:13.5px;line-height:1.2;color:#3b4a54}
 .pills button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -441,7 +443,11 @@ function openForm(k){
   bindT('fShiftC',v=>F.shift=v);
   if(k==='invoice'||k==='expense'){srcTxt2();$('fAmt').oninput=updBtn;}
   bindSup();
-  if($('fCam'))$('fCam').onclick=()=>$('fcam').click();if($('fGal'))$('fGal').onclick=()=>$('ffile').click();
+  if($('fCam'))$('fCam').onclick=()=>$('fcam').click();if($('fGal')){const g=$('fGal');
+    if(g.classList.contains('ph1')){const m=document.createElement('div');m.className='phm hide';m.innerHTML='<button type="button">📷 صوّر بالكاميرا</button><button type="button">🖼 من الجاليري</button>';g.after(m);
+      const [bc,bg]=m.querySelectorAll('button');bc.onclick=()=>{m.classList.add('hide');$('fcam').click()};bg.onclick=()=>{m.classList.add('hide');$('ffile').click()};
+      g.onclick=()=>m.classList.toggle('hide');}
+    else g.onclick=()=>$('ffile').click();}
   if(k==='closing'){const dr=()=>{const since=Date.now()-14*3600e3;const L=msgs.filter(m=>m.sender==='staff'&&(m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'&&m.meta.shift===F.shift&&new Date(m.created_at).getTime()>since&&!m._fail);
       const t=L.reduce((a,m)=>a+Number(m.amount||0),0);$('fDrw').innerHTML=L.length?`💸 اتصرف من الدرج الشيفت ده: <b>${fmtA(t)}</b> — اكتب الكاش <b>بعد ما تخصمه</b>.`:''};
     dr();bindT('fShiftC',v=>{F.shift=v;dr()});const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
