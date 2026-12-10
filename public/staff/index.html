@@ -156,6 +156,7 @@ input,textarea{font-family:inherit;font-size:16px}
 .lnk{color:#06866a;font-size:13.5px;font-weight:700;padding:8px 2px 0}
 #nbar{display:flex;align-items:center;gap:8px;background:#fff8e1;border-bottom:1px solid #ffe082;padding:8px 12px;font-size:13.5px;line-height:1.4}
 #nbar.hide{display:none}#nbar span{flex:1}#nbar button{background:var(--acc);color:#fff;border-radius:16px;padding:7px 14px;font-weight:700;font-size:13.5px;white-space:nowrap}
+#bNot.off::after{content:'';position:absolute;top:6px;left:6px;width:9px;height:9px;border-radius:50%;background:#ff5252}
 .pills{display:flex;gap:6px;margin-bottom:2px}
 .pills button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:13.5px;line-height:1.2;color:#3b4a54}
 .pills button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -199,7 +200,7 @@ input,textarea{font-family:inherit;font-size:16px}
     <img src="icon-192.png" alt="">
     <div><div class="t1" id="hName"></div><div class="t2" id="hSub"></div></div>
     <div class="sp"></div>
-    <button class="menu" id="bBal" title="رصيد الخزنة" style="font-size:20px">💰</button><button class="menu" id="bMenu">⋮</button>
+    <button class="menu" id="bNot" title="الإشعارات" style="font-size:20px;position:relative">🔕</button><button class="menu" id="bBal" title="رصيد الخزنة" style="font-size:20px">💰</button><button class="menu" id="bMenu">⋮</button>
   </div>
   <div class="pop hide" id="pop"><button id="bOut">تسجيل خروج</button></div>
   <div id="nbar" class="hide"><span>🔔 فعّل الإشعارات عشان الردود توصلك على الموبايل من برا التطبيق</span><button type="button" id="nOn">تفعيل</button></div>
@@ -294,7 +295,7 @@ function logout(){if(S.token)fetch(API,{method:'POST',headers:{'content-type':'a
 /* ---------- chat ---------- */
 function startChat(){
   $('login').classList.add('hide');$('chat').classList.remove('hide');
-  $('hName').textContent=S.name;$('hSub').textContent=(PH[S.pharmacy]||S.pharmacy)+' · الرد خلال ساعة';loadSuppliers();
+  $('hName').textContent=S.name;$('hSub').textContent=(PH[S.pharmacy]||S.pharmacy);loadSuppliers();
   renderKinds();load(true);setupPush();
   clearInterval(pollT);pollT=setInterval(()=>{if(!document.hidden)load()},20000);
 }
@@ -495,14 +496,25 @@ async function subscribePush(){
     sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});}
   await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'subscribe',token:S.token,sub:sub.toJSON()})});
 }
+function pushOn(v){try{localStorage.setItem('sc_push',v?'on':'off')}catch(e){}$('bNot').textContent=v?'🔔':'🔕';$('bNot').classList.toggle('off',!v)}
 function setupPush(){
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
-  const bar=$('nbar');
-  if(Notification.permission==='granted'){bar.classList.add('hide');subscribePush().catch(()=>{});return}
-  if(Notification.permission==='denied'){bar.querySelector('span').textContent='🔕 الإشعارات مقفولة — افتحها من إعدادات المتصفح للموقع ده عشان الردود توصلك';$('nOn').classList.add('hide');bar.classList.remove('hide');return}
-  bar.classList.remove('hide');
-  $('nOn').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){await subscribePush();bar.classList.add('hide');toast('تمام ✅ الإشعارات اتفعلت')}else setupPush()}catch(e){toast('مقدرتش أفعّل الإشعارات: '+e.message)}};
+  const ok=('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+  if(!ok){$('bNot').classList.add('hide');return}
+  let pref='';try{pref=localStorage.getItem('sc_push')||''}catch(e){}
+  if(Notification.permission==='granted'&&pref!=='off'){pushOn(true);subscribePush().catch(()=>{})}else pushOn(false);
 }
+$('bNot').onclick=async()=>{
+  const on=$('bNot').textContent==='🔔';
+  if(on){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+      if(sub){await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'unsubscribe',token:S.token,endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}
+    pushOn(false);toast('🔕 الإشعارات اتقفلت');return}
+  if(Notification.permission==='denied'){showSheet('الإشعارات مقفولة من الموبايل','<div class="sum">الموبايل مانع الإشعارات للتطبيق ده. افتحها كده:<br>1. دوس مطوّل على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الإشعارات</b> ← شغّلها.<br>أو من Chrome: ⋮ ← الإعدادات ← إعدادات المواقع ← الإشعارات ← اسمح للموقع ده.<br>2. ارجع للتطبيق ودوس 🔕 تاني.</div>');return}
+  try{const p=await Notification.requestPermission();
+    if(p!=='granted'){toast('لازم تدوس "سماح / Allow"');return}
+    await subscribePush();pushOn(true);toast('🔔 الإشعارات اتفعلت — هيوصلك إشعار تجربة');
+    fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'test',token:S.token})}).catch(()=>{});
+  }catch(e){toast('مقدرتش أفعّل الإشعارات: '+e.message)}
+};
 async function load(first){
   try{
     const j=await api('messages',{after:first?0:lastId});
