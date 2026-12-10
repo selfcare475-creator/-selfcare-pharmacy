@@ -508,7 +508,7 @@ $('bNot').onclick=async()=>{
   if(on){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
       if(sub){await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'unsubscribe',token:S.token,endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}
     pushOn(false);toast('🔕 الإشعارات اتقفلت');return}
-  if(Notification.permission==='denied'){showSheet('الإشعارات مقفولة من الموبايل','<div class="sum">الموبايل مانع الإشعارات للتطبيق ده. افتحها كده:<br>1. دوس مطوّل على أيقونة التطبيق ← <b>معلومات التطبيق</b> ← <b>الإشعارات</b> ← شغّلها.<br>أو من Chrome: ⋮ ← الإعدادات ← إعدادات المواقع ← الإشعارات ← اسمح للموقع ده.<br>2. ارجع للتطبيق ودوس 🔕 تاني.</div>');return}
+  if(Notification.permission==='denied'){showSheet('افتح الإشعارات (مرة واحدة بس)','<div class="sum">الموبايل حافظ إنك قلت "رفض" قبل كده، فمش هيسألك تاني لوحده — لازم تفتحها بإيدك مرة واحدة:<br><br><b>1.</b> فوق في الكروم، دوس على العلامة اللي <b>جنب اللينك</b> (⚙ أو 🔒).<br><b>2.</b> دوس <b>الأذونات</b> أو <b>Permissions</b>.<br><b>3.</b> شغّل <b>الإشعارات / Notifications</b>.<br><br>وبعدين ارجع هنا ودوس على 🔕 — هيتفعل على طول ويوصلك إشعار تجربة.</div>');return}
   try{const p=await Notification.requestPermission();
     if(p!=='granted'){toast('لازم تدوس "سماح / Allow"');return}
     await subscribePush();pushOn(true);toast('🔔 الإشعارات اتفعلت — هيوصلك إشعار تجربة');
