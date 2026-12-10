@@ -154,6 +154,8 @@ input,textarea{font-family:inherit;font-size:16px}
 .sugg button{display:block;width:100%;text-align:right;padding:10px 12px;font-size:15px;border-bottom:1px solid #f0f2f5}.sugg button:last-child{border-bottom:0}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g3 .fl{font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lnk{color:#06866a;font-size:13.5px;font-weight:700;padding:8px 2px 0}
+#nbar{display:flex;align-items:center;gap:8px;background:#fff8e1;border-bottom:1px solid #ffe082;padding:8px 12px;font-size:13.5px;line-height:1.4}
+#nbar.hide{display:none}#nbar span{flex:1}#nbar button{background:var(--acc);color:#fff;border-radius:16px;padding:7px 14px;font-weight:700;font-size:13.5px;white-space:nowrap}
 .pills{display:flex;gap:6px;margin-bottom:2px}
 .pills button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:13.5px;line-height:1.2;color:#3b4a54}
 .pills button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -200,6 +202,7 @@ input,textarea{font-family:inherit;font-size:16px}
     <button class="menu" id="bBal" title="رصيد الخزنة" style="font-size:20px">💰</button><button class="menu" id="bMenu">⋮</button>
   </div>
   <div class="pop hide" id="pop"><button id="bOut">تسجيل خروج</button></div>
+  <div id="nbar" class="hide"><span>🔔 فعّل الإشعارات عشان الردود توصلك على الموبايل من برا التطبيق</span><button type="button" id="nOn">تفعيل</button></div>
   <div id="list"></div>
   <div class="comp">
     <div class="kinds" id="kinds"></div>
@@ -292,7 +295,7 @@ function logout(){if(S.token)fetch(API,{method:'POST',headers:{'content-type':'a
 function startChat(){
   $('login').classList.add('hide');$('chat').classList.remove('hide');
   $('hName').textContent=S.name;$('hSub').textContent=(PH[S.pharmacy]||S.pharmacy)+' · الرد خلال ساعة';loadSuppliers();
-  renderKinds();load(true);
+  renderKinds();load(true);setupPush();
   clearInterval(pollT);pollT=setInterval(()=>{if(!document.hidden)load()},20000);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.token)load()});
@@ -483,6 +486,23 @@ function queue(jb){
   msgs.push(tmp);render(true);return push(tmp).then(()=>tmp);
 }
 
+const PUSH_API='https://lbeuqkerbenrpycuvohl.supabase.co/functions/v1/staff-push';
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function subscribePush(){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){const k=await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'key'})}).then(r=>r.json());
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});}
+  await fetch(PUSH_API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'subscribe',token:S.token,sub:sub.toJSON()})});
+}
+function setupPush(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return;
+  const bar=$('nbar');
+  if(Notification.permission==='granted'){bar.classList.add('hide');subscribePush().catch(()=>{});return}
+  if(Notification.permission==='denied'){bar.querySelector('span').textContent='🔕 الإشعارات مقفولة — افتحها من إعدادات المتصفح للموقع ده عشان الردود توصلك';$('nOn').classList.add('hide');bar.classList.remove('hide');return}
+  bar.classList.remove('hide');
+  $('nOn').onclick=async()=>{try{const p=await Notification.requestPermission();if(p==='granted'){await subscribePush();bar.classList.add('hide');toast('تمام ✅ الإشعارات اتفعلت')}else setupPush()}catch(e){toast('مقدرتش أفعّل الإشعارات: '+e.message)}};
+}
 async function load(first){
   try{
     const j=await api('messages',{after:first?0:lastId});
@@ -646,6 +666,7 @@ async function push(tmp){
     render(true);
 }
 
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='reload'&&S.token)load()});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
   let hadCtl=!!navigator.serviceWorker.controller,rl=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!rl&&$('fs').classList.contains('hide')){rl=true;location.reload()}hadCtl=true});}

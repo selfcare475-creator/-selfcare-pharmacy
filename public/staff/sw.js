@@ -1,4 +1,4 @@
-const C='sc-staff-v20';
+const C='sc-staff-v21';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.json','icon-192.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
@@ -6,3 +6,7 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request)));
 });
+
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){d={title:'شيفت',body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'شيفت',{body:d.body||'',tag:d.tag,icon:'icon-192.png',badge:'icon-192.png',dir:'rtl',lang:'ar',renotify:true,data:{url:d.url||'./'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if('focus' in c){c.postMessage('reload');return c.focus()}}return clients.openWindow(e.notification.data&&e.notification.data.url||'./')}))});
