@@ -137,7 +137,7 @@ input,textarea{font-family:inherit;font-size:16px}
 .blk>.fl:first-child{margin-top:0}
 .amtw{display:flex;align-items:center;border:1px solid #d1d7db;border-radius:10px;padding:0 12px;background:#fff}
 .amtw:focus-within{border-color:var(--acc)}
-.amtw input{flex:1;border:0;outline:0;font-size:20px;font-weight:800;direction:ltr;text-align:left;padding:8px 0;min-width:0;background:none}
+.amtw input{flex:1;border:0;outline:0;font-size:20px;font-weight:800;direction:ltr;text-align:right;padding:8px 0;min-width:0;background:none}
 .amtw span{font-size:18px;color:var(--mut);font-weight:700}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chips button{padding:6px 13px;border-radius:20px;border:1px solid var(--line);background:#f7f8fa;font-size:14px}
@@ -149,6 +149,8 @@ input,textarea{font-family:inherit;font-size:16px}
 .hint{font-size:12.5px;color:var(--mut);margin-top:6px;line-height:1.5}
 #fsC.cmp .fl{margin:8px 0 4px;font-size:13px}#fsC.cmp .fi{padding:9px 11px;font-size:15.5px}#fsC.cmp{padding:10px 14px}
 #fsC.cmp .phs img{width:44px;height:44px}#fsC.cmp .phs{margin-top:4px}
+.sugg{position:absolute;top:100%;right:0;min-width:100%;width:max-content;max-width:78vw;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:3px;overflow:hidden}
+.sugg button{display:block;width:100%;text-align:right;padding:10px 12px;font-size:15px;border-bottom:1px solid #f0f2f5}.sugg button:last-child{border-bottom:0}
 .g2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.g2:has(#fSupW.hide){grid-template-columns:minmax(0,1fr)}.amtw input{width:100%}
 #fSubT .tile{font-size:13.5px;padding:8px 4px}#fSubT .tile i{font-size:16px}.g2 .fl{margin-top:8px}.hint b{color:#111b21}
 .res{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.8}
@@ -303,7 +305,14 @@ function upd(){
 $('txt').oninput=()=>{const t=$('txt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'};
 
 /* ---------- suppliers / balance / handover ---------- */
-async function loadSuppliers(){try{const j=await api('suppliers');$('supList').innerHTML=j.suppliers.map(n=>`<option value="${esc(n)}">`).join('')}catch(e){}}
+let SUPS=[];
+async function loadSuppliers(){try{const j=await api('suppliers');SUPS=j.suppliers||[];$('supList').innerHTML=SUPS.map(n=>`<option value="${esc(n)}">`).join('')}catch(e){}}
+const nAr=x=>String(x||'').trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').toLowerCase();
+function bindSup(){const i=$('fSup');if(!i)return;i.removeAttribute('list');const w=document.createElement('div');w.className='sugg hide';i.parentNode.style.position='relative';i.parentNode.appendChild(w);
+  const show=()=>{const q=nAr(i.value);let L=SUPS;if(q){const a=SUPS.filter(n=>nAr(n).startsWith(q)),b=SUPS.filter(n=>!nAr(n).startsWith(q)&&nAr(n).includes(q));L=a.concat(b)}
+    L=L.slice(0,6);w.innerHTML=L.map(n=>`<button type="button">${esc(n)}</button>`).join('');w.classList.toggle('hide',!L.length||(L.length===1&&L[0]===i.value))};
+  i.addEventListener('input',show);i.addEventListener('focus',show);i.addEventListener('blur',()=>setTimeout(()=>w.classList.add('hide'),150));
+  w.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();i.value=b.textContent;w.classList.add('hide');i.dispatchEvent(new Event('change'))});}
 function showSheet(title,html){$('fsT').textContent=title;$('fsC').innerHTML=html;$('fsS').textContent='تمام';$('fsS').disabled=false;F={kind:'info'};$('fs').classList.remove('hide')}
 $('bBal').onclick=async()=>{
   showSheet('رصيد الخزنة','<div class="sum">بيجيب الأرقام من الشيت...</div>');
@@ -343,7 +352,7 @@ function openForm(k){
     F.inv='cash';
     h+=tiles('fInv',[['cash','💵','كاش','اتدفعت دلوقتي'],['credit','📒','أجل','علينا للمورد']],'cash')+
        `<div id="fSrcBox">`+srcH+`</div>`+
-       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="g2"><div><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب واختار"></div><div>`+amtH+`</div></div></div>`+
+       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="g2"><div><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين"></div><div>`+amtH+`</div></div></div>`+
        `<div class="blk"><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"></div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='invoice_cash'||k==='invoice_credit'){
     h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار من القايمة">
@@ -398,6 +407,7 @@ function openForm(k){
   bindT('fPocketC',v=>F.pocket=v);
   bindT('fShiftC',v=>F.shift=v);
   if(k==='invoice'||k==='expense'){srcTxt2();$('fAmt').oninput=updBtn;}
+  bindSup();
   if($('fCam')){$('fCam').onclick=()=>$('fcam').click();$('fGal').onclick=()=>$('ffile').click();}
   if(k==='closing'){const dr=()=>{const since=Date.now()-14*3600e3;const L=msgs.filter(m=>m.sender==='staff'&&(m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'&&m.meta.shift===F.shift&&new Date(m.created_at).getTime()>since&&!m._fail);
       const t=L.reduce((a,m)=>a+Number(m.amount||0),0);$('fDrw').innerHTML=L.length?`💸 اتصرف من الدرج الشيفت ده: <b>${fmtA(t)}</b> (${L.length} مصروف) — اكتب الكاش <b>بعد ما تخصمه</b>.`:'';$('fDrw').classList.toggle('hide',!L.length)};
