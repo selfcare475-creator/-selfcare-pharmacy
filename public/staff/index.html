@@ -113,7 +113,7 @@ input,textarea{font-family:inherit;font-size:16px}
 #rbar .q{flex:1;min-width:0;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #rbar .q b{display:block;color:#06866a;font-size:12.5px}
 #rbar button{font-size:18px;color:var(--mut);padding:2px 6px}
-.b{transition:transform .15s}
+.b{will-change:transform}
 .b.hl{animation:hl 1.2s}
 @keyframes hl{0%,60%{box-shadow:0 0 0 3px #ffd54f}100%{box-shadow:0 1px .5px rgba(0,0,0,.13)}}
 .rhint{position:absolute;top:50%;transform:translateY(-50%);left:-30px;font-size:18px;opacity:0;color:#667781}
@@ -594,7 +594,6 @@ function setReply(m){
   if(!m||typeof m.id!=='number')return;
   replyTo=m;const q=snip(m);
   $('rq').innerHTML=`<b>${esc(q.who)}</b>${esc(q.t)}`;$('rbar').classList.remove('hide');$('txt').focus();
-  if(navigator.vibrate)navigator.vibrate(15);
 }
 function clearReply(){replyTo=null;$('rbar').classList.add('hide')}
 $('rX').onclick=clearReply;
@@ -629,16 +628,17 @@ $('list').onclick=e=>{const g=e.target.closest('.quote[data-goto]');if(g){const 
   const fb=e.target.closest('.b[data-fail]');if(fb){const m=msgs.find(x=>String(x.id)===fb.dataset.fail);if(m&&m._fail){m._fail=false;m._pending=true;render();push(m)}return}
   const i=e.target.closest('img[data-full]');if(i){$('vImg').src=i.dataset.full;$('viewer').classList.remove('hide')}};
 (function(){
-  let sx=0,sy=0,el=null,dx=0,lp=null,moved=false;
+  let sx=0,sy=0,el=null,dx=0,lp=null,moved=false,dir=0;
   const L=$('list');
-  L.addEventListener('touchstart',e=>{const b=e.target.closest('.b[data-id]');if(!b)return;el=b;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;moved=false;
+  L.addEventListener('touchstart',e=>{const b=e.target.closest('.b[data-id]');if(!b)return;el=b;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;moved=false;dir=0;el.style.transition='none';
     lp=setTimeout(()=>{if(!moved){const m=msgs.find(x=>String(x.id)===el.dataset.id);setReply(m)}},500)},{passive:true});
   L.addEventListener('touchmove',e=>{if(!el)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
     if(Math.abs(x)>8||Math.abs(y)>8){moved=true;clearTimeout(lp)}
-    if(Math.abs(y)>Math.abs(x))return;dx=Math.max(-80,Math.min(80,x));el.style.transform=`translateX(${dx}px)`;
-    const h=el.querySelector('.rhint');if(h)h.style.opacity=Math.min(1,Math.abs(dx)/60)},{passive:true});
-  const end=()=>{clearTimeout(lp);if(!el)return;if(Math.abs(dx)>55){const m=msgs.find(x=>String(x.id)===el.dataset.id);setReply(m)}
-    el.style.transform='';const h=el.querySelector('.rhint');if(h)h.style.opacity=0;el=null;dx=0};
+    if(!dir&&(Math.abs(x)>10||Math.abs(y)>10))dir=Math.abs(x)>Math.abs(y)*1.3?1:2;
+    if(dir!==1)return;const r=Math.sign(x)*Math.min(70,Math.abs(x)*0.55);dx=r;el.style.transform=`translateX(${dx}px)`;
+    const h=el.querySelector('.rhint');if(h)h.style.opacity=Math.min(1,Math.abs(dx)/50)},{passive:true});
+  const end=()=>{clearTimeout(lp);if(!el)return;if(dir===1&&Math.abs(dx)>45){const m=msgs.find(x=>String(x.id)===el.dataset.id);setReply(m)}
+    el.style.transition='transform .25s cubic-bezier(.22,.9,.3,1)';el.style.transform='';const h=el.querySelector('.rhint');if(h){h.style.transition='opacity .2s';h.style.opacity=0}el=null;dx=0;dir=0};
   L.addEventListener('touchend',end);L.addEventListener('touchcancel',end);
   L.addEventListener('dblclick',e=>{const b=e.target.closest('.b[data-id]');if(b)setReply(msgs.find(x=>String(x.id)===b.dataset.id))});
 })();
