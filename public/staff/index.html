@@ -338,8 +338,8 @@ function openForm(k){
   if(k==='invoice'){
     F.inv='cash';
     h+=tiles('fInv',[['cash','💵','كاش','اتدفعت دلوقتي'],['credit','📒','أجل','علينا للمورد']],'cash')+
-       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار">`+amtH+`</div>`+
        `<div id="fSrcBox">`+srcH+`</div>`+
+       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار">`+amtH+`</div>`+
        `<div class="blk"><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"></div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='invoice_cash'||k==='invoice_credit'){
     h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار من القايمة">
@@ -348,10 +348,10 @@ function openForm(k){
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
         (k==='invoice_cash'?`<div class="fl">اتدفعت من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+'<div class="sum" id="fSrcSum"></div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
-    h+=tiles('fSubT',[['normal','🧾','مصروف عادي'],['pay_supplier','🏢','سداد مورد'],['owner','👤','سحب صاحب الصيدلية']],'normal')+
+    h+=tiles('fSubT',[['normal','🧾','مصروف عادي'],['pay_supplier','🏢','سداد مورد'],['owner','👤','سحب صاحب الصيدلية']],'normal')+srcH+
        `<div class="blk">`+amtH+`<div id="fSupW" class="hide"><div class="fl">المورد اللي اتدفعله</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div>
         <div class="fl" id="fNoteL">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب..."></div>`+
-       srcH+`<div class="blk">`+photoH('صورة الإيصال (لو فيه)')+`</div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
+       `<div class="blk">`+photoH('صورة الإيصال (لو فيه)')+`</div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='expense_old'){
     h+=`<div class="fl">نوع المصروف</div>`+seg('fSub',['مصروف عادي','سداد مورد','سحب صاحب الصيدلية'],'مصروف عادي')+
        `<div class="fl">اتدفع من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+
