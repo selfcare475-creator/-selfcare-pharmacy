@@ -145,15 +145,16 @@ input,textarea{font-family:inherit;font-size:16px}
 .chips button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 .phbig{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .phbig button{padding:9px 8px;border-radius:12px;border:1.5px dashed #9aa5ab;background:#f7f8fa;font-size:15px;font-weight:700;color:#3b4a54}
-.shrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--mut);font-weight:700}
-.shrow .chips{margin-top:0}
+.shrow{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13.5px;color:var(--mut);font-weight:700}
+.shrow .chips{margin-top:0}.shrow{font-size:12.5px!important}.shrow .chips button{padding:3px 12px;font-size:13px}
 .hint{font-size:12.5px;color:var(--mut);margin-top:6px;line-height:1.5}
 #fsC.cmp .fl{margin:8px 0 4px;font-size:13px}#fsC.cmp .fi{padding:9px 11px;font-size:15.5px}#fsC.cmp{padding:10px 14px}
 #fsC.cmp .phs img{width:44px;height:44px}#fsC.cmp .phs{margin-top:4px}
 .sugg{position:absolute;top:100%;right:0;min-width:100%;width:max-content;max-width:78vw;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:3px;overflow:hidden}
 .sugg button{display:block;width:100%;text-align:right;padding:10px 12px;font-size:15px;border-bottom:1px solid #f0f2f5}.sugg button:last-child{border-bottom:0}
 .g2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.g2:has(#fSupW.hide){grid-template-columns:minmax(0,1fr)}.amtw input{width:100%}
-#fSubT .tile{font-size:13.5px;padding:8px 4px}#fSubT .tile i{font-size:16px}.g2 .fl{margin-top:8px}.hint b{color:#111b21}
+#fSubT .tile{flex-direction:column;gap:3px;font-size:13px;padding:8px 4px;min-height:64px}#fSubT .tile i{font-size:20px}
+#fPocketC{justify-content:center}#fPocketC button{flex:1;padding:6px 6px}.g2 .fl{margin-top:8px}.hint b{color:#111b21}
 .res{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.8}
 .res .r{display:flex;justify-content:space-between;gap:10px}.res .r span:last-child{direction:ltr;font-weight:700}
 .ok2{background:#e8f7ee}.bad2{background:#fdecea}
@@ -351,10 +352,10 @@ function openForm(k){
   const shiftH=`<div class="shrow">الشيفت:`+chips('fShiftC',['صباحي','مسائي'],F.shift)+`</div>`;
   if(k==='invoice'){
     F.inv='cash';
-    h+=tiles('fInv',[['cash','💵','كاش','اتدفعت دلوقتي'],['credit','📒','أجل','علينا للمورد']],'cash')+
+    h+=shiftH+tiles('fInv',[['cash','💵','كاش','اتدفعت دلوقتي'],['credit','📒','أجل','علينا للمورد']],'cash')+
        `<div id="fSrcBox">`+srcH+`</div>`+
        `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="g2"><div><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين"></div><div>`+amtH+`</div></div></div>`+
-       `<div class="blk"><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"></div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
+       `<div class="blk"><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"></div><div class="hint" id="fSrcSum"></div>`;
   }else if(k==='invoice_cash'||k==='invoice_credit'){
     h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار من القايمة">
         <div class="fl">المبلغ</div><input class="fi num" id="fAmt" inputmode="decimal" placeholder="0">
@@ -362,10 +363,10 @@ function openForm(k){
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`+
         (k==='invoice_cash'?`<div class="fl">اتدفعت من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+'<div class="sum" id="fSrcSum"></div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
-    h+=tiles('fSubT',[['normal','🧾','مصروف عادي'],['pay_supplier','🏢','سداد مورد'],['owner','👤','سحب صاحب الصيدلية']],'normal')+srcH+
+    h+=shiftH+tiles('fSubT',[['normal','🧾','مصروف عادي'],['pay_supplier','🏢','سداد مورد'],['owner','👤','سحب صاحب الصيدلية']],'normal')+srcH+
        `<div class="blk"><div class="g2"><div id="fSupW" class="hide"><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div><div>`+amtH+`</div></div>
         <div class="fl" id="fNoteL">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب..."></div>`+
-       `<div class="blk">`+photoH('صورة الإيصال (لو فيه)')+`</div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
+       `<div class="blk">`+photoH('صورة الإيصال (لو فيه)')+`</div>`+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='expense_old'){
     h+=`<div class="fl">نوع المصروف</div>`+seg('fSub',['مصروف عادي','سداد مورد','سحب صاحب الصيدلية'],'مصروف عادي')+
        `<div class="fl">اتدفع من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+
