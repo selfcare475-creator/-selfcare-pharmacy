@@ -54,6 +54,16 @@ input,textarea{font-family:inherit;font-size:16px}
 .k-invoice_cash{background:#d1f4e0;color:#0a6b3b}.k-invoice_credit{background:#fde2c8;color:#9a4a00}
 .k-expense{background:#fbd5d5;color:#a11}.k-closing{background:#dbe4ff;color:#2846a8}
 .k-treasury{background:#e8dcff;color:#5b2aa6}.k-delivery{background:#fff1b8;color:#7a5a00}
+.k-tawreed{background:#d6f0ff;color:#055a8c}
+.card{min-width:210px}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ci{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.cl{font-size:13px;font-weight:700;line-height:1.25}.cl small{display:block;font-weight:500;color:var(--mut);font-size:11.5px}
+.camt{font-weight:800;font-size:24px;direction:ltr;text-align:right;letter-spacing:.3px;line-height:1.2;margin:2px 0 4px}.camt i{font-style:normal;font-size:14px;font-weight:700;color:var(--mut);margin-left:3px}
+.cchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}.cchips span{font-size:12px;background:rgba(0,0,0,.055);border-radius:8px;padding:1px 7px}
+.card .ctab{border-top:1px dashed rgba(0,0,0,.12);padding-top:4px;margin-top:2px}
+.meta .t1{color:#8696a0}.meta .t2{color:#53bdeb}.meta .tw{color:#e0a100}.meta .te{color:#d93025}
+.meta [data-st]{cursor:pointer;padding:2px 0 2px 6px}
 .amt{font-weight:800;font-size:17px;direction:ltr;text-align:right}
 .b img{display:block;max-width:100%;width:260px;max-height:340px;object-fit:cover;border-radius:6px;margin-bottom:4px;background:#ddd}
 .txt{white-space:pre-wrap;word-break:break-word}
@@ -285,7 +295,7 @@ async function api(action,data={}){
 }
 function save(){try{localStorage.setItem('sc_staff',JSON.stringify(S))}catch(e){}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-const toEn=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');
+const toEn=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/,/g,'').replace(/٫/g,'.').replace(/[^\d.]/g,'');
 
 /* ---------- login ---------- */
 function showLogin(){$('chat').classList.add('hide');$('login').classList.remove('hide');backToPhone()}
@@ -598,6 +608,23 @@ function setReply(m){
 }
 function clearReply(){replyTo=null;$('rbar').classList.add('hide')}
 $('rX').onclick=clearReply;
+const CARDK={invoice_cash:['🧾','#d1f4e0'],invoice_credit:['📒','#fde2c8'],expense:['💸','#fbd5d5'],tawreed:['🏦','#d6f0ff'],closing:['🔒','#dbe4ff']};
+function cardHtml(m){const [ic,bg]=CARDK[m.kind];const mt=m.meta||{};
+  let lab=KL[m.kind]||m.kind;if(mt.subtype==='pay_supplier')lab='سداد مورد';else if(mt.subtype==='owner')lab='سحب صاحب الصيدلية';
+  if(m.kind==='tawreed')lab='توريد';const sub=m.kind==='tawreed'?(mt.pocket||'كاش')+' للخزنة':(m.kind==='expense'||m.kind==='invoice_cash')?(mt.source==='drawer'?'من الدرج — اخصمه من التقفيل':'من الخزنة'):m.kind==='invoice_credit'?'على حساب المورد':'';
+  const chips=[];if(mt.supplier)chips.push('🏷 '+esc(mt.supplier));if(mt.shift)chips.push(esc(mt.shift));
+  if(mt.pocket&&mt.source!=='drawer'&&m.kind!=='invoice_cash'&&m.kind!=='tawreed')chips.push(esc(mt.pocket));
+  let h=`<div class="card"><div class="ch"><div class="ci" style="background:${bg}">${ic}</div><div class="cl">${lab}${sub?`<small>${sub}</small>`:''}</div></div>`;
+  if(m.amount!=null)h+=`<div class="camt">${fmtA(m.amount)}<i>ج</i></div>`;
+  if(m.kind==='closing'&&mt.fields)h+=`<div class="ctab">${Object.entries(mt.fields).filter(([f])=>f!=='note').map(([f,n])=>`<div><span>${CFL[f]||f}</span><span>${fmtA(n)}</span></div>`).join('')}${mt.fields.note?`<div class="txt">${esc(mt.fields.note)}</div>`:''}</div>`;
+  if(chips.length&&m.kind!=='closing'||(m.kind==='closing'&&mt.shift))h+=`<div class="cchips">${chips.map(c=>`<span>${c}</span>`).join('')}</div>`;
+  return h+'</div>'}
+
+document.addEventListener('input',e=>{const t=e.target;if(!(t.matches&&t.matches('#fAmt,input.num,input[data-f],input[data-h]')))return;
+  const v=t.value,c=t.selectionStart??v.length;const nd=toEn(v.slice(0,c)).length;let r=toEn(v);
+  const i=r.indexOf('.');let a=i<0?r:r.slice(0,i),d=i<0?'':'.'+r.slice(i+1).replace(/\./g,'').slice(0,2);
+  a=a.replace(/^0+(?=\d)/,'');const out=a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+d;if(out===v)return;t.value=out;
+  let k=0,p=0;while(p<out.length&&k<nd){if(/[\d.]/.test(out[p]))k++;p++}try{t.setSelectionRange(p,p)}catch(_){}},true);
 function render(scroll){
   const L=$('list');const atBottom=L.scrollHeight-L.scrollTop-L.clientHeight<120;
   if(!msgs.length){L.innerHTML='<div class="empty">ابعت هنا فواتيرك ومصاريفك وتقفيل الشيفت.<br>اختار من الزراير اللي تحت، وكل حاجة هتتسجل في الشيت لوحدها.</div>';return}
@@ -605,27 +632,24 @@ function render(scroll){
   msgs.forEach(m=>{
     const dk=dayKey(m.created_at);if(dk!==lastDay){h+=`<div class="day"><span>${dayLabel(dk)}</span></div>`;lastDay=dk}
     const me=m.sender==='staff';
-    let st='';if(me){st=m._fail?' <span class="fail">⚠ مااتبعتش</span>':(m._pending?' 🕓':' <span class="tick">✓✓</span>')}
+    let st='';if(me){const ss=m.sheet_status;st=m._fail?' <span class="fail">⚠ مااتبعتش</span>':m._pending?' 🕓':!ss?' <span class="t1">✓✓</span>':ss==='pending'?' <span class="tw" data-st="w">✓ ⏳</span>':ss.startsWith('error')?' <span class="te" data-st="e">⚠</span>':' <span class="t2" data-st="o">✓✓</span>'}
     const rt=m.reply_to?msgs.find(x=>x.id===m.reply_to):null;const rq=m.reply_to?snip(rt):null;
     h+=`<div class="row ${me?'me':'them'}"><div class="b" data-id="${m.id}"${m._fail?` data-fail="${m.id}"`:''}><span class="rhint">↩</span>`+
       (me?'':`<div class="who">${m.sender==='admin'?'الإدارة':'المراجعة'}</div>`)+
       (m.kind==='handover'&&m.meta&&m.meta.counts?`<div class="tag k-closing">تسليم الدرج · ${esc(m.meta.shift||'')}</div>`+handoverHtml(m.meta).html+(m.meta.receiver?`<div class="txt">استلم: ${esc(m.meta.receiver)}</div>`:''):'')+
       (rq?`<div class="quote" data-goto="${m.reply_to}"><b>${esc(rq.who)}</b><span>${esc(rq.t)}</span></div>`:'')+
-      (m.kind&&m.kind!=='note'&&m.kind!=='handover'&&me?`<div class="tag k-${m.kind}">${KL[m.kind]||m.kind}${m.meta&&m.meta.subtype==='pay_supplier'?' · سداد مورد':m.meta&&m.meta.subtype==='owner'?' · سحب صاحب الصيدلية':''}${m.meta&&m.meta.source==='drawer'?' · من الدرج':''}</div>`:'')+
       (m.image_url||m._local?`<img src="${m._local||m.image_url}" data-full="${m._local||m.image_url}" loading="lazy">`:'')+
       (m.audio_url||m._localAudio?`<audio controls preload="metadata" src="${m._localAudio||m.audio_url}"></audio>`:'')+
-      (m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+
-      (m.meta&&m.meta.supplier?`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`:'')+
-      (m.kind==='tawreed'&&m.meta&&m.meta.pocket?`<div class="txt">توريد ${esc(m.meta.pocket)} للخزنة</div>`:'')+((m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'?`<div class="txt">من: الدرج 🗄</div>`:(m.kind==='expense'&&m.meta&&m.meta.pocket?`<div class="txt">من: الخزنة (${esc(m.meta.pocket)})</div>`:''))+
-      (m.kind==='closing'&&m.meta&&m.meta.fields?`<div class="ctab">${m.meta.shift?`<div><span>الشيفت</span><span>${esc(m.meta.shift)}</span></div>`:''}${Object.entries(m.meta.fields).filter(([f])=>f!=='note').map(([f,n])=>`<div><span>${CFL[f]||f}</span><span>${fmtA(n)}</span></div>`).join('')}${m.meta.fields.note?`<div class="txt">${esc(m.meta.fields.note)}</div>`:''}</div>`:'')+
+      (CARDK[m.kind]&&me?cardHtml(m):(m.amount!=null?`<div class="amt">${fmtA(m.amount)} ج</div>`:'')+(m.meta&&m.meta.supplier?`<div class="txt">المورد: ${esc(m.meta.supplier)}</div>`:''))+
       (m.body?`<div class="txt">${esc(m.body)}</div>`:'')+
-      (me&&m.sheet_status?(m.sheet_status==='drawer'?'<div class="shst ok">🗄 من الدرج — اخصمه من التقفيل</div>':m.sheet_status==='drawer+ledger'?'<div class="shst ok">🗄 من الدرج — اتسجل في مديونيات الموردين، واخصمه من التقفيل</div>':m.sheet_status.startsWith('ok')?(m.kind==='invoice_credit'?'<div class="shst ok">📒 اتسجلت في مديونيات الموردين</div>':'<div class="shst ok">📄 اتسجل في الشيت</div>'):m.sheet_status==='pending'?'<div class="shst">📄 بيتسجل في الشيت...</div>':'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>'):'')+
+      (me&&m.sheet_status&&m.sheet_status.startsWith('error')?'<div class="shst err">⚠ متسجلش في الشيت — هنراجعه</div>':'')+
       `<div class="meta">${fmtT(m.created_at)}${st}</div></div></div>`;
   });
   L.innerHTML=h;
   if(scroll||atBottom)L.scrollTop=L.scrollHeight;
 }
-$('list').onclick=e=>{const g=e.target.closest('.quote[data-goto]');if(g){const t=document.querySelector(`.b[data-id="${g.dataset.goto}"]`);if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hl');void t.offsetWidth;t.classList.add('hl')}return}
+$('list').onclick=e=>{const sb=e.target.closest('[data-st]');if(sb){toast(sb.dataset.st==='o'?'✓✓ اتسجلت في الشيت':sb.dataset.st==='w'?'وصلت، وبتتسجل في الشيت دلوقتي':'وصلت بس متسجلتش في الشيت — المراجعة هتظبطها');return}
+  const g=e.target.closest('.quote[data-goto]');if(g){const t=document.querySelector(`.b[data-id="${g.dataset.goto}"]`);if(t){t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('hl');void t.offsetWidth;t.classList.add('hl')}return}
   const fb=e.target.closest('.b[data-fail]');if(fb){const m=msgs.find(x=>String(x.id)===fb.dataset.fail);if(m&&m._fail){m._fail=false;m._pending=true;render();push(m)}return}
   const i=e.target.closest('img[data-full]');if(i){$('vImg').src=i.dataset.full;$('viewer').classList.remove('hide')}};
 (function(){
