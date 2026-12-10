@@ -152,6 +152,8 @@ input,textarea{font-family:inherit;font-size:16px}
 #fsC.cmp .phs img{width:44px;height:44px}#fsC.cmp .phs{margin-top:4px}
 .sugg{position:absolute;top:100%;right:0;min-width:100%;width:max-content;max-width:78vw;z-index:5;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:3px;overflow:hidden}
 .sugg button{display:block;width:100%;text-align:right;padding:10px 12px;font-size:15px;border-bottom:1px solid #f0f2f5}.sugg button:last-child{border-bottom:0}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g3 .fl{font-size:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lnk{color:#06866a;font-size:13.5px;font-weight:700;padding:8px 2px 0}
 .pills{display:flex;gap:6px;margin-bottom:2px}
 .pills button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:#f7f8fa;font-size:13.5px;line-height:1.2;color:#3b4a54}
 .pills button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -330,13 +332,13 @@ $('bBal').onclick=async()=>{
 };
 function handoverHtml(m){
   const d=m.diffs||{},c=m.counts||{},x=m.expected||{};let allOk=true;
-  const rows=HV.map(([f,l])=>{const df=d[f]||0;if(Math.abs(df)>=0.01)allOk=false;
+  const rows=HV.filter(([f])=>m.basis!=='float'||f==='cash').map(([f,l])=>{const df=d[f]||0;if(Math.abs(df)>=0.01)allOk=false;
     return `<div class="r"><span>${l}</span><span>${fmtA(c[f]||0)} / ${fmtA(x[f]||0)} ${Math.abs(df)<0.01?'✅':`<b class="${df>0?'dpos':'dneg'}">${df>0?'زيادة':'عجز'} ${fmtA(Math.abs(df))}</b>`}</span></div>`}).join('');
-  const fl=m.basis==='closing'?`<div class="sum" style="margin-top:4px">المفروض = تقفيل الشيفت${m.float?' + '+fmtA(m.float)+' الافتتاحي':''}</div>`:'';
+  const fl=m.basis==='float'?`<div class="sum" style="margin-top:4px">المفروض يفضل في الدرج العهدة بس: ${fmtA(m.float||1000)}</div>`:m.basis==='closing'?`<div class="sum" style="margin-top:4px">المفروض = تقفيل الشيفت${m.float?' + '+fmtA(m.float)+' الافتتاحي':''}</div>`:'';
   return {ok:allOk,html:`<div class="res ${allOk?'ok2':'bad2'}"><div class="r" style="font-size:12.5px;color:#667781"><span>العملة</span><span>اللي اتعد / المفروض</span></div>${rows}</div>${fl}`};
 }
 function showHandover(m){const h=handoverHtml(m);
-  showSheet('نتيجة تسليم الدرج',(h.ok?'<div class="sum">الدرج مظبوط مع التقفيل ✅</div>':'<div class="sum">فيه فرق بين اللي اتعد والتقفيل — اتأكد من العد ومن أرقام التقفيل. الفرق اتسجل.</div>')+h.html)}
+  showSheet('نتيجة تسليم الدرج',(h.ok?'<div class="sum">الدرج مظبوط ✅</div>':'<div class="sum">فيه فرق في الدرج — اتأكد من العد. الفرق اتسجل.</div>')+h.html)}
 $('fsS').addEventListener('click',e=>{if(F.kind==='info'){e.stopImmediatePropagation();$('fs').classList.add('hide')}},true);
 
 /* ---------- forms ---------- */
@@ -388,17 +390,18 @@ function openForm(k){
         <div class="fl">استلم منك (اختياري)</div><input class="fi" id="fRecv" placeholder="اسم الموظف اللي استلم">
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote">`;
   }else{
-    h+=`<div class="fl" style="margin-top:14px">اكتب اللي دخل في الشيفت ده (اللي مدخلش سيبه فاضي = صفر)</div><div class="grid2">`+
-       CF.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+
-       `</div><div class="sum" id="fDrw"></div>
-        <div class="fl" style="margin-top:16px;font-size:15px;color:#111b21">🗄 عِد الدرج</div>
-        <div class="sum" style="margin-top:2px">قبل ما ترحّل للخزنة: عِد الدرج كله <b>بالألف الافتتاحي</b> واكتب اللي في إيدك فعلاً.</div>
-        <div class="grid2" style="margin-top:6px">`+HV.map(([f,l])=>`<div><div class="fl">${l}</div><input class="fi num" data-h="${f}" inputmode="decimal" placeholder="0"></div>`).join('')+`</div>
-        <div class="fl" style="margin-top:16px;font-size:15px;color:#111b21">🧾 صورة رسيت تسليم الدرج + الخزائن</div>
-        <div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
-        <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
+    const fin=(f,l)=>`<div><div class="fl">${l}</div><input class="fi num" data-f="${f}" inputmode="decimal" placeholder="0"></div>`;
+    h=shiftH+`<div class="g3">`+fin('cash','كاش')+fin('visa','فيزا + انستا')+fin('vodafone','فودافون')+`</div>
+      <div class="g3">`+fin('usd','دولار $')+fin('eur','يورو €')+fin('gbp','استرليني £')+`</div>
+      <button type="button" class="lnk" id="fTwB">+ توريد</button><div class="g3 hide" id="fTw">`+fin('tawreed_cash','توريد كاش')+fin('tawreed_visa','توريد فيزا')+`</div>
+      <div class="hint" id="fDrw"></div>
+      <div class="fl" style="margin-top:12px">🗄 الكاش اللي فاضل في الدرج بعد الترحيل (المفروض 1,000)</div>
+      <input class="fi num" data-h="cash" inputmode="decimal" placeholder="0">
+      <button type="button" class="ph1" id="fGal" style="margin-top:12px">📷 صورة رسيت التسليم والخزائن</button><div class="phs" id="fPhs"></div>
+      <input class="fi" id="fNote" style="margin-top:8px" placeholder="ملاحظة (اختياري)">`;
   }
-  $('fsC').innerHTML=h;$('fsC').classList.toggle('cmp',k==='invoice'||k==='expense');
+  $('fsC').innerHTML=h;$('fsC').classList.toggle('cmp',k==='invoice'||k==='expense'||k==='closing');
+  if($('fTwB'))$('fTwB').onclick=()=>{$('fTw').classList.remove('hide');$('fTwB').classList.add('hide')};
   if($('fShift'))bindSeg('fShift',v=>F.shift=v);
   if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
   const srcTxt=()=>{if(!$('fSrcSum'))return;$('fSrcSum').innerHTML=F.src==='drawer'?'من <b>الدرج</b>: مش هيتسجل في الشيت. <b>اخصمه من الكاش وانت بتكتب التقفيل.</b>':(k==='invoice_cash'?'هتتسجل في الشيت مصروف من كاش الخزنة.':'هيتسجل في جدول مصروفات الخزنة في الشيت على طول.')};
@@ -418,9 +421,9 @@ function openForm(k){
   bindSup();
   if($('fCam'))$('fCam').onclick=()=>$('fcam').click();if($('fGal'))$('fGal').onclick=()=>$('ffile').click();
   if(k==='closing'){const dr=()=>{const since=Date.now()-14*3600e3;const L=msgs.filter(m=>m.sender==='staff'&&(m.kind==='expense'||m.kind==='invoice_cash')&&m.meta&&m.meta.source==='drawer'&&m.meta.shift===F.shift&&new Date(m.created_at).getTime()>since&&!m._fail);
-      const t=L.reduce((a,m)=>a+Number(m.amount||0),0);$('fDrw').innerHTML=L.length?`💸 اتصرف من الدرج الشيفت ده: <b>${fmtA(t)}</b> (${L.length} مصروف) — اكتب الكاش <b>بعد ما تخصمه</b>.`:'';$('fDrw').classList.toggle('hide',!L.length)};
-    dr();bindSeg('fShift',v=>{F.shift=v;dr()});const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
-    const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';};
+      const t=L.reduce((a,m)=>a+Number(m.amount||0),0);$('fDrw').innerHTML=L.length?`💸 اتصرف من الدرج الشيفت ده: <b>${fmtA(t)}</b> — اكتب الكاش <b>بعد ما تخصمه</b>.`:''};
+    dr();bindT('fShiftC',v=>{F.shift=v;dr()});const up=()=>{const v={};$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n)v[i.dataset.f]=Number(n)});
+    if($('fSum')){const parts=Object.entries(v).map(([f,n])=>`${CFL[f]}: ${fmtA(n)}`);$('fSum').innerHTML=parts.length?parts.join('<br>'):'لسه مكتبتش أرقام';}};
     $('fsC').querySelectorAll('[data-f]').forEach(i=>i.oninput=up);up();}
   $('fsS').textContent=k==='closing'?'إرسال التقفيل':k==='handover'?'قارن وسلّم':'إرسال';
   $('fsT').textContent=k==='invoice'?'فاتورة':T;
@@ -437,11 +440,12 @@ $('fsS').onclick=()=>{
   if(k==='closing'){
     const fields={};let any=false;$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!==''){any=true;fields[i.dataset.f]=Number(n)}else fields[i.dataset.f]=0});
     if(!any){toast('اكتب أرقام التقفيل');return}
-    const counts={};let anyC=false;$('fsC').querySelectorAll('[data-h]').forEach(i=>{const n=toEn(i.value);if(n!=='')anyC=true;counts[i.dataset.h]=n?Number(n):0});
-    if(!anyC){toast('عِد الدرج واكتب الكاش اللي فيه');$('fsC').querySelector('[data-h=cash]').focus();return}
+    const cv=toEn($('fsC').querySelector('[data-h=cash]').value);
+    if(cv===''){toast('عِد الكاش اللي فاضل في الدرج');$('fsC').querySelector('[data-h=cash]').focus();return}
+    const counts={cash:Number(cv),usd:0,eur:0,gbp:0};
     if(!F.imgs.length){toast('صوّر رسيت تسليم الدرج المطبوع');return}
     if(note)fields.note=note;
-    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nعدّ الدرج:\n'+HV.map(([f,l])=>`${l}: ${fmtA(counts[f])}`).join('\n')+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nالكاش اللي فاضل في الدرج: '+fmtA(counts.cash)+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
     $('fs').classList.add('hide');
     const shift=F.shift,imgs=F.imgs.slice();
     queue({kind:'closing',closing:{shift,fields},meta:{shift,fields}}).then(t=>{
@@ -648,7 +652,9 @@ async function push(tmp){
     render(true);
 }
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+  let hadCtl=!!navigator.serviceWorker.controller,rl=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!rl&&$('fs').classList.contains('hide')){rl=true;location.reload()}hadCtl=true});}
 upd();updSend();
 if(S.token){startChat();api('me').catch(()=>{})}else showLogin();
 </script>
