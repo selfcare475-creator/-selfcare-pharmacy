@@ -64,9 +64,10 @@ input,textarea{font-family:inherit;font-size:16px}
 
 /* composer */
 .comp{background:#f0f2f5;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
-.kinds{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px 2px 8px}
 .kinds::-webkit-scrollbar{display:none}
-.kinds button{flex:0 0 auto;padding:7px 13px;border-radius:18px;background:#fff;font-size:14px;color:var(--ink);border:1px solid var(--line)}
+.kinds button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:14px;background:#fff;font-size:13.5px;font-weight:700;color:var(--ink);border:1px solid var(--line);line-height:1.2;min-width:0}
+.kinds button i{font-style:normal;font-size:24px}
 .kinds button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 .prev{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px}
 .prev div{position:relative;flex:0 0 auto}
@@ -293,7 +294,7 @@ $('bOut').onclick=()=>{if(confirm('تسجيل خروج؟'))logout()};
 
 function renderKinds(){
   $('kinds').innerHTML='';
-  KINDS.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=k===kind?'on':'';b.onclick=()=>pickKind(k);$('kinds').appendChild(b)});
+  KINDS.forEach(([k,l])=>{const b=document.createElement('button');const sp=l.indexOf(' ');b.innerHTML=sp>0?`<i>${l.slice(0,sp)}</i><span>${l.slice(sp+1)}</span>`:l;b.className=k===kind?'on':'';b.onclick=()=>pickKind(k);$('kinds').appendChild(b)});
 }
 function pickKind(k){
   if(k==='treasury'||k==='delivery'){kind=k;renderKinds();upd();$('file').click();return}
