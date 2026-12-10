@@ -129,24 +129,28 @@ input,textarea{font-family:inherit;font-size:16px}
 .phs button{position:absolute;top:-5px;left:-5px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font-size:12px;line-height:20px;padding:0}
 
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;border:1.5px solid var(--line);background:#f7f8fa;font-size:14px;font-weight:700;color:#3b4a54;line-height:1.3;text-align:center}
-.tile i{font-style:normal;font-size:24px}
+.tile{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:12px;border:1.5px solid var(--line);background:#f7f8fa;font-size:14.5px;font-weight:700;color:#3b4a54;line-height:1.25;text-align:center}
+.tile i{font-style:normal;font-size:18px}
 .tile.on{border-color:var(--acc);background:#e7f8f1;color:#06866a;box-shadow:0 0 0 1px var(--acc) inset}
-.tile small{font-weight:500;font-size:11.5px;color:var(--mut)}
-.blk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.tile small{display:none}
+.blk{margin-top:2px}
 .blk>.fl:first-child{margin-top:0}
-.amtw{display:flex;align-items:center;border:1.5px solid #d1d7db;border-radius:14px;padding:4px 14px;background:#fff}
+.amtw{display:flex;align-items:center;border:1px solid #d1d7db;border-radius:10px;padding:0 12px;background:#fff}
 .amtw:focus-within{border-color:var(--acc)}
-.amtw input{flex:1;border:0;outline:0;font-size:28px;font-weight:800;direction:ltr;text-align:left;padding:8px 0;min-width:0;background:none}
+.amtw input{flex:1;border:0;outline:0;font-size:20px;font-weight:800;direction:ltr;text-align:left;padding:8px 0;min-width:0;background:none}
 .amtw span{font-size:18px;color:var(--mut);font-weight:700}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.chips button{padding:7px 14px;border-radius:20px;border:1px solid var(--line);background:#f7f8fa;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chips button{padding:6px 13px;border-radius:20px;border:1px solid var(--line);background:#f7f8fa;font-size:14px}
 .chips button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 .phbig{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.phbig button{padding:16px 8px;border-radius:14px;border:1.5px dashed #9aa5ab;background:#f7f8fa;font-size:15px;font-weight:700;color:#3b4a54}
-.shrow{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;color:var(--mut);font-weight:700}
+.phbig button{padding:9px 8px;border-radius:12px;border:1.5px dashed #9aa5ab;background:#f7f8fa;font-size:15px;font-weight:700;color:#3b4a54}
+.shrow{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--mut);font-weight:700}
 .shrow .chips{margin-top:0}
-.hint{font-size:13px;color:var(--mut);margin-top:8px;line-height:1.6}.hint b{color:#111b21}
+.hint{font-size:12.5px;color:var(--mut);margin-top:6px;line-height:1.5}
+#fsC.cmp .fl{margin:8px 0 4px;font-size:13px}#fsC.cmp .fi{padding:9px 11px;font-size:15.5px}#fsC.cmp{padding:10px 14px}
+#fsC.cmp .phs img{width:44px;height:44px}#fsC.cmp .phs{margin-top:4px}
+.g2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.g2:has(#fSupW.hide){grid-template-columns:minmax(0,1fr)}.amtw input{width:100%}
+#fSubT .tile{font-size:13.5px;padding:8px 4px}#fSubT .tile i{font-size:16px}.g2 .fl{margin-top:8px}.hint b{color:#111b21}
 .res{border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px;line-height:1.8}
 .res .r{display:flex;justify-content:space-between;gap:10px}.res .r span:last-child{direction:ltr;font-weight:700}
 .ok2{background:#e8f7ee}.bad2{background:#fdecea}
@@ -339,7 +343,7 @@ function openForm(k){
     F.inv='cash';
     h+=tiles('fInv',[['cash','💵','كاش','اتدفعت دلوقتي'],['credit','📒','أجل','علينا للمورد']],'cash')+
        `<div id="fSrcBox">`+srcH+`</div>`+
-       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار">`+amtH+`</div>`+
+       `<div class="blk">`+photoH('صورة الفاتورة')+`<div class="g2"><div><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب واختار"></div><div>`+amtH+`</div></div></div>`+
        `<div class="blk"><div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"></div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='invoice_cash'||k==='invoice_credit'){
     h+=`<div class="fl">اسم المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اكتب أول حرفين واختار من القايمة">
@@ -349,7 +353,7 @@ function openForm(k){
         (k==='invoice_cash'?`<div class="fl">اتدفعت من</div>`+seg('fSrc',['الخزنة','الدرج'],'الخزنة')+'<div class="sum" id="fSrcSum"></div>':'<div class="sum">فاتورة أجل: مش هتتسجل مصروف، هتتسجل إن علينا للمورد.</div>');
   }else if(k==='expense'){
     h+=tiles('fSubT',[['normal','🧾','مصروف عادي'],['pay_supplier','🏢','سداد مورد'],['owner','👤','سحب صاحب الصيدلية']],'normal')+srcH+
-       `<div class="blk">`+amtH+`<div id="fSupW" class="hide"><div class="fl">المورد اللي اتدفعله</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div>
+       `<div class="blk"><div class="g2"><div id="fSupW" class="hide"><div class="fl">المورد</div><input class="fi" id="fSup" list="supList" autocomplete="off" placeholder="اختار المورد"></div><div>`+amtH+`</div></div>
         <div class="fl" id="fNoteL">على إيه؟</div><input class="fi" id="fNote" placeholder="مثلاً: بنزين، مياه، مرتب..."></div>`+
        `<div class="blk">`+photoH('صورة الإيصال (لو فيه)')+`</div>`+shiftH+`<div class="hint" id="fSrcSum"></div>`;
   }else if(k==='expense_old'){
@@ -377,7 +381,7 @@ function openForm(k){
         <div class="ph"><button type="button" id="fCam">📷 الكاميرا</button><button type="button" id="fGal">🖼 من الصور</button></div><div class="phs" id="fPhs"></div>
         <div class="fl">ملاحظة (اختياري)</div><input class="fi" id="fNote"><div class="sum" id="fSum"></div>`;
   }
-  $('fsC').innerHTML=h;
+  $('fsC').innerHTML=h;$('fsC').classList.toggle('cmp',k==='invoice'||k==='expense');
   if($('fShift'))bindSeg('fShift',v=>F.shift=v);
   if($('fPocket'))bindSeg('fPocket',v=>F.pocket=v);
   const srcTxt=()=>{if(!$('fSrcSum'))return;$('fSrcSum').innerHTML=F.src==='drawer'?'من <b>الدرج</b>: مش هيتسجل في الشيت. <b>اخصمه من الكاش وانت بتكتب التقفيل.</b>':(k==='invoice_cash'?'هتتسجل في الشيت مصروف من كاش الخزنة.':'هيتسجل في جدول مصروفات الخزنة في الشيت على طول.')};
