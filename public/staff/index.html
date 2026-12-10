@@ -395,8 +395,8 @@ function openForm(k){
       <div class="g3">`+fin('usd','دولار $')+fin('eur','يورو €')+fin('gbp','استرليني £')+`</div>
       <button type="button" class="lnk" id="fTwB">+ توريد</button><div class="g3 hide" id="fTw">`+fin('tawreed_cash','توريد كاش')+fin('tawreed_visa','توريد فيزا')+`</div>
       <div class="hint" id="fDrw"></div>
-      <div class="fl" style="margin-top:12px">🗄 الكاش اللي فاضل في الدرج بعد الترحيل (المفروض 1,000)</div>
-      <input class="fi num" data-h="cash" inputmode="decimal" placeholder="0">
+      <div class="fl" style="margin-top:12px">🗄 عدّ العهدة: فاضل كام جنيه في الدرج؟</div>
+      <input class="fi num" data-h="cash" inputmode="decimal" placeholder="المفروض 1000">
       <button type="button" class="ph1" id="fGal" style="margin-top:12px">📷 صورة رسيت التسليم والخزائن</button><div class="phs" id="fPhs"></div>
       <input class="fi" id="fNote" style="margin-top:8px" placeholder="ملاحظة (اختياري)">`;
   }
@@ -441,11 +441,11 @@ $('fsS').onclick=()=>{
     const fields={};let any=false;$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!==''){any=true;fields[i.dataset.f]=Number(n)}else fields[i.dataset.f]=0});
     if(!any){toast('اكتب أرقام التقفيل');return}
     const cv=toEn($('fsC').querySelector('[data-h=cash]').value);
-    if(cv===''){toast('عِد الكاش اللي فاضل في الدرج');$('fsC').querySelector('[data-h=cash]').focus();return}
+    if(cv===''){toast('عِد العهدة اللي فاضلة في الدرج');$('fsC').querySelector('[data-h=cash]').focus();return}
     const counts={cash:Number(cv),usd:0,eur:0,gbp:0};
     if(!F.imgs.length){toast('صوّر رسيت تسليم الدرج المطبوع');return}
     if(note)fields.note=note;
-    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nالكاش اللي فاضل في الدرج: '+fmtA(counts.cash)+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nالعهدة اللي في الدرج: '+fmtA(counts.cash)+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
     $('fs').classList.add('hide');
     const shift=F.shift,imgs=F.imgs.slice();
     queue({kind:'closing',closing:{shift,fields},meta:{shift,fields}}).then(t=>{
