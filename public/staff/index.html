@@ -160,11 +160,6 @@ input,textarea{font-family:inherit;font-size:16px}
 
 /* per-form colour themes */
 #fs{--fc:var(--acc);--fcl:#e7f8f1}
-#fs[data-k=invoice]{--fc:#1d6fd1;--fcl:#e9f2fd}
-#fs[data-k=expense]{--fc:#d9480f;--fcl:#fff1e8}
-#fs[data-k=closing]{--fc:#0a8f6a;--fcl:#e6f7f0}
-#fs .fsb{border-top:5px solid var(--fc)}
-#fs .fsh b{color:var(--fc)}
 #fs #fsS{background:var(--fc)}
 #fs .tile.on{border-color:var(--fc);background:var(--fcl);color:var(--fc);box-shadow:0 0 0 1px var(--fc) inset}
 #fs .pills button.on,#fs .chips button.on,#fs .seg button.on{background:var(--fc);border-color:var(--fc);color:#fff}
@@ -172,10 +167,7 @@ input,textarea{font-family:inherit;font-size:16px}
 #fs .fi:focus,#fs .amtw:focus-within{border-color:var(--fc)}
 #fs .lnk{color:var(--fc)}
 #fs .fl{color:#54656f}
-.kinds button[data-k=invoice] i{background:#e9f2fd}.kinds button[data-k=expense] i{background:#fff1e8}
-.kinds button[data-k=closing] i{background:#e6f7f0}.kinds button[data-k=delivery] i{background:#f3e8fb}
-.kinds button i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px!important}
-.kinds button[data-k=invoice] span{color:#1d6fd1}.kinds button[data-k=expense] span{color:#d9480f}.kinds button[data-k=closing] span{color:#0a8f6a}.kinds button[data-k=delivery] span{color:#7b1fa2}
+.kinds button i{background:#e7f8f1;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px!important}
 .phm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.phm.hide{display:none}
 .phm button{padding:11px 6px;border-radius:12px;background:#fff;border:1.5px solid var(--fc,var(--acc));color:var(--fc,var(--acc));font-weight:700;font-size:14.5px}
 .pills{display:flex;gap:6px;margin-bottom:2px}
