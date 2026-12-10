@@ -395,8 +395,6 @@ function openForm(k){
       <div class="g3">`+fin('usd','دولار $')+fin('eur','يورو €')+fin('gbp','استرليني £')+`</div>
       <button type="button" class="lnk" id="fTwB">+ توريد</button><div class="g3 hide" id="fTw">`+fin('tawreed_cash','توريد كاش')+fin('tawreed_visa','توريد فيزا')+`</div>
       <div class="hint" id="fDrw"></div>
-      <div class="fl" style="margin-top:12px">🗄 عدّ العهدة: فاضل كام جنيه في الدرج؟</div>
-      <input class="fi num" data-h="cash" inputmode="decimal" placeholder="المفروض 1000">
       <button type="button" class="ph1" id="fGal" style="margin-top:12px">📷 صورة رسيت التسليم والخزائن</button><div class="phs" id="fPhs"></div>
       <input class="fi" id="fNote" style="margin-top:8px" placeholder="ملاحظة (اختياري)">`;
   }
@@ -440,19 +438,15 @@ $('fsS').onclick=()=>{
   if(k==='closing'){
     const fields={};let any=false;$('fsC').querySelectorAll('[data-f]').forEach(i=>{const n=toEn(i.value);if(n!==''){any=true;fields[i.dataset.f]=Number(n)}else fields[i.dataset.f]=0});
     if(!any){toast('اكتب أرقام التقفيل');return}
-    const cv=toEn($('fsC').querySelector('[data-h=cash]').value);
-    if(cv===''){toast('عِد العهدة اللي فاضلة في الدرج');$('fsC').querySelector('[data-h=cash]').focus();return}
-    const counts={cash:Number(cv),usd:0,eur:0,gbp:0};
+
     if(!F.imgs.length){toast('صوّر رسيت تسليم الدرج المطبوع');return}
     if(note)fields.note=note;
-    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nالعهدة اللي في الدرج: '+fmtA(counts.cash)+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
+    if(!confirm(`تأكيد تقفيل الشيفت ${F.shift}؟\n`+CF.map(([f,l])=>`${l}: ${fields[f]?fmtA(fields[f]):'0 (مفيش)'}`).join('\n')+'\n\nلو فيه حاجة غلط دوس إلغاء وعدّلها.'))return;
     $('fs').classList.add('hide');
     const shift=F.shift,imgs=F.imgs.slice();
     queue({kind:'closing',closing:{shift,fields},meta:{shift,fields}}).then(t=>{
       if(typeof t.id!=='number')return;
       imgs.forEach((im,i)=>queue({kind:'treasury',img:im,body:i===0?'رسيت تسليم الدرج / الخزائن':null,reply_to:t.id}));
-      api('handover',{counts,shift}).then(j=>{msgs.push({id:j.id,sender:'staff',kind:'handover',meta:j.meta,body:null,created_at:j.created_at});if(j.id>lastId)lastId=j.id;render(true);showHandover(j.meta)})
-        .catch(e=>toast('عدّ الدرج متسجلش: '+e.message));
     });
     return;
   }
